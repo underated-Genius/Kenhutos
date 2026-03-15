@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Add Teacher{% endblock %}
+{% block page_title %}Add Teacher{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/teachers" class="btn btn-ghost btn-sm">← Teachers</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px;">
+  <div class="card-header"><span class="card-title">👩‍🏫 New Teacher</span></div>
+  <form method="POST" action="/school/teachers/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label required">First Name</label>
+          <input type="text" name="first_name" class="form-control" required
+                 value="{{ teacher.first_name if teacher else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Last Name</label>
+          <input type="text" name="last_name" class="form-control" required
+                 value="{{ teacher.last_name if teacher else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="phone" class="form-control" placeholder="07XX XXXXXX"
+                 value="{{ teacher.phone if teacher else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control"
+                 value="{{ teacher.email if teacher else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">TSC Number</label>
+          <input type="text" name="tsc_number" class="form-control"
+                 value="{{ teacher.tsc_number if teacher else '' }}"
+                 placeholder="Teachers Service Commission No." />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Qualification</label>
+          <input type="text" name="qualification" class="form-control"
+                 value="{{ teacher.qualification if teacher else '' }}"
+                 placeholder="e.g. B.Ed (Primary)" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Specialization</label>
+          <input type="text" name="specialization" class="form-control"
+                 value="{{ teacher.specialization if teacher else '' }}"
+                 placeholder="e.g. Mathematics & Science" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hire Date</label>
+          <input type="date" name="hire_date" class="form-control"
+                 value="{{ teacher.hire_date.isoformat() if teacher and teacher.hire_date else '' }}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-control" rows="2">{{ teacher.notes if teacher else '' }}</textarea>
+      </div>
+    </div>
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/school/teachers" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-school">Save Teacher</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

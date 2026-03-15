@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ cls.name }}{% endblock %}
+{% block page_title %}{{ cls.name }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ cls['grade_level'] }} · {{ settings.SCHOOL_NAME }}</p>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/classes" class="btn btn-ghost btn-sm">← Classes</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="sidebar-col">
+  <!-- Main -->
+  <div>
+    <!-- Class Header Card -->
+    <div class="card" style="margin-bottom:20px;">
+      <div style="padding:20px 24px;background:linear-gradient(135deg,var(--school-pale),var(--surface));border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:2.5rem;width:64px;height:64px;display:flex;align-items:center;justify-content:center;
+                      background:var(--school-pale);border-radius:var(--radius);border:2px solid rgba(26,92,56,0.15);">
+            🏫
+          </div>
+          <div>
+            <h2 style="font-family:var(--font-display);font-size:1.6rem;font-weight:700;color:var(--text);">{{ cls.name }}</h2>
+            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+              {% if cls['grade_level'] in ['PP1','PP2'] %}
+              <span class="badge badge-school">{{ cls['grade_level'] }}</span>
+              {% elif 'JSS' in cls['grade_level'] %}
+              <span class="badge badge-primary">{{ cls['grade_level'] }}</span>
+              {% else %}
+              <span class="badge badge-info">{{ cls['grade_level'] }}</span>
+              {% endif %}
+              <span class="badge badge-muted">{{ cls.academic_year }}</span>
+              <span class="badge badge-success">{{ students | length }} students</span>
+              {% if cls.capacity %}
+              <span class="badge badge-muted">Capacity: {{ cls.capacity }}</span>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">Class Teacher</div>
+            <div class="detail-value">
+              {% if cls.class_teacher %}
+              <a href="/school/teachers/{{ cls.class_teacher.id }}" style="color:var(--primary);text-decoration:none;">
+                {{ cls.class_teacher.full_name }}
+              </a>
+              {% else %}—{% endif %}
+            </div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Room Number</div>
+            <div class="detail-value">{{ cls.room_number or '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enrolled Students -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🎒 Enrolled Students ({{ students | length }})</span>
+        {% if available_students %}
+        <button onclick="document.getElementById('enrollModal').style.display='flex'" class="btn btn-school btn-sm">
+          + Enroll Student
+        </button>
+        {% endif %}
+      </div>
+      {% if students %}
+      <div class="table-wrapper" style="border:none;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Student</th>
+              <th>Adm. No.</th>
+              <th>Gender</th>
+              <th>Guardian</th>
+              <th>Church</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for student in students %}
+            <tr>
+              <td style="font-size:0.75rem;color:var(--text-muted);">{{ loop.index }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-school" style="width:30px;height:30px;font-size:0.62rem;">
+                    {{ student.first_name[0] }}{{ student.last_name[0] }}
+                  </div>
+                  <a href="/school/students/{{ student.id }}"
+                     style="color:var(--primary);font-weight:500;text-decoration:none;font-size:0.84rem;">
+                    {{ student.full_name }}
+                  </a>
+                </div>
+              </td>
+              <td style="font-family:monospace;font-size:0.72rem;color:var(--text-muted);">{{ student['admission_number'] }}</td>
+              <td style="font-size:0.8rem;">{{ student.gender or '—' }}</td>
+              <td style="font-size:0.78rem;color:var(--text-secondary);">{{ student.guardian_name or '—' }}</td>
+              <td>
+                {% if student.is_church_member %}
+                <span class="badge badge-church">⛪</span>
+                {% else %}
+                <span style="font-size:0.75rem;color:var(--text-muted);">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <a href="/school/students/{{ student.id }}" class="table-action">View</a>
+                  <a href="/school/attendance?classroom_id={{ cls.id }}" class="table-action">Attend</a>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:32px;">
+        <div class="empty-state-icon">🎒</div>
+        <div class="empty-state-title">No students enrolled</div>
+        <div class="empty-state-text">Enroll students who are in {{ cls['grade_level'] }}.</div>
+        {% if available_students %}
+        <button onclick="document.getElementById('enrollModal').style.display='flex'"
+                class="btn btn-school" style="margin-top:12px;">
+          + Enroll First Student
+        </button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar Panel -->
+  <div>
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><span class="card-title">Quick Actions</span></div>
+      <div class="card-body" style="display:grid;gap:8px;">
+        <a href="/school/attendance?classroom_id={{ cls.id }}" class="btn btn-outline btn-sm w-full" style="justify-content:center;">
+          ✅ Mark Today's Attendance
+        </a>
+        <a href="/school/attendance/report?classroom_id={{ cls.id }}" class="btn btn-outline btn-sm w-full" style="justify-content:center;">
+          📊 Attendance Report
+        </a>
+        <a href="/school/assessments?classroom_id={{ cls.id }}" class="btn btn-outline btn-sm w-full" style="justify-content:center;">
+          📝 View Assessments
+        </a>
+        <a href="/school/assessments/class-report?classroom_id={{ cls.id }}" class="btn btn-outline btn-sm w-full" style="justify-content:center;">
+          📋 Assessment Report
+        </a>
+      </div>
+    </div>
+
+    {% if available_students %}
+    <div class="card">
+      <div class="card-header"><span class="card-title">Available to Enroll</span></div>
+      <div class="card-body">
+        <div style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px;">
+          {{ available_students | length }} student(s) in {{ cls['grade_level'] }} not yet enrolled
+        </div>
+        <button onclick="document.getElementById('enrollModal').style.display='flex'"
+                class="btn btn-school btn-sm w-full" style="justify-content:center;">
+          + Enroll Student
+        </button>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Enroll Modal -->
+<div id="enrollModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);
+     z-index:1000;align-items:center;justify-content:center;">
+  <div class="card" style="width:460px;max-width:90vw;">
+    <div class="card-header">
+      <span class="card-title">Enroll Student in {{ cls.name }}</span>
+      <button onclick="document.getElementById('enrollModal').style.display='none'"
+              class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <form method="POST" action="/school/classes/{{ cls.id }}/enroll">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label required">Select Student</label>
+          <select name="student_id" class="form-control" required>
+            <option value="">— Choose student —</option>
+            {% for s in available_students %}
+            <option value="{{ s.id }}">{{ s.full_name }} ({{ s['admission_number'] }})</option>
+            {% endfor %}
+          </select>
+          <div class="form-hint">Showing students in {{ cls['grade_level'] }} not yet enrolled</div>
+        </div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label required">Academic Year</label>
+            <input type="number" name="academic_year" class="form-control"
+                   value="{{ cls.academic_year }}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label required">Term</label>
+            <select name="term" class="form-control">
+              <option value="1">Term 1</option>
+              <option value="2">Term 2</option>
+              <option value="3">Term 3</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button"
+                onclick="document.getElementById('enrollModal').style.display='none'"
+                class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-school">Enroll Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

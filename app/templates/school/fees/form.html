@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Record Fee Payment{% endblock %}
+{% block page_title %}Record Fee Payment{% endblock %}
+{% block page_sub %}School Bursar · Receipt auto-generated{% endblock %}
+{% block content %}
+<div class="domain-head school mb24">
+  <div class="dh-icon">💳</div>
+  <div><div class="dh-title">Record Fee Payment</div><div class="dh-sub">Enter payment details — official receipt will be generated</div></div>
+</div>
+<div class="sidebar-layout">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Payment Details</div></div>
+    <div class="card-body">
+      {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+      <form method="POST" action="/school/fees/new" id="feeForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label req">Student</label>
+            <select name="student_id" class="form-control" id="studentSel" required>
+              <option value="">Select student…</option>
+              {% for s in students %}<option value="{{ s['id'] }}" {% if selected_student and selected_student['id']==s['id'] %}selected{% endif %}>{{ s['first_name'] }} {{ s['last_name'] }} — {{ s['current_grade'] }} ({{ s['admission_number'] }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label req">Fee Type</label>
+            <select name="fee_type" class="form-control" id="feeTypeSel" required>
+              <option value="">Select fee type…</option>
+              {% for ft in fee_types %}<option value="{{ ft }}">{{ ft }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="form-row form-row-3">
+          <div class="form-group"><label class="form-label req">Amount Due (KES)</label><input type="number" name="amount_due" id="amtDue" class="form-control" min="0" step="50" required /></div>
+          <div class="form-group"><label class="form-label req">Amount Paid (KES)</label><input type="number" name="amount_paid" id="amtPaid" class="form-control" min="0" step="50" oninput="calcBal()" required /></div>
+          <div class="form-group"><label class="form-label">Balance</label><input type="number" name="_balance_display" id="balDisplay" class="form-control" readonly style="background:var(--surface-2);color:var(--no);font-weight:700" /></div>
+        </div>
+        <div class="form-row form-row-3">
+          <div class="form-group"><label class="form-label req">Academic Year</label><select name="academic_year" class="form-control">{% for y in [2025,2024] %}<option value="{{ y }}" {{ 'selected' if y==current_year }}>{{ y }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label req">Term</label><select name="term" class="form-control">{% for t in [1,2,3] %}<option value="{{ t }}">Term {{ t }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label req">Payment Date</label><input type="date" name="payment_date" class="form-control" value="{{ today }}" required /></div>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-group"><label class="form-label req">Payment Method</label>
+            <select name="payment_method" class="form-control" id="pmSel" required>
+              {% for p in ['Cash','M-Pesa','Bank Transfer','Cheque'] %}<option>{{ p }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group" id="refGrp" style="display:none"><label class="form-label">M-Pesa / Ref No.</label><input type="text" name="reference_number" class="form-control ff-mono" placeholder="QGK1234567" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><input type="text" name="notes" class="form-control" placeholder="Any notes…" /></div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button type="submit" class="btn btn-school">Record Payment</button>
+          <a href="/school/fees/" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Fee Structure Reference -->
+  <div>
+    <div class="card fee-structure-card">
+      <div class="card-header"><div class="card-title">📋 Current Fee Structure</div></div>
+      <div id="feeRef" style="padding:12px 16px;font-size:.78rem;color:var(--ink-60)">Select a student to see applicable fees…</div>
+    </div>
+  </div>
+</div>
+<script>
+function calcBal(){
+  const due=parseFloat(document.getElementById('amtDue').value)||0;
+  const paid=parseFloat(document.getElementById('amtPaid').value)||0;
+  document.getElementById('balDisplay').value=Math.max(0,due-paid).toFixed(0);
+}
+const pmSel=document.getElementById('pmSel');
+const refGrp=document.getElementById('refGrp');
+pmSel.addEventListener('change',()=>{ refGrp.style.display=pmSel.value==='M-Pesa'?'':'none'; });
+</script>
+{% endblock %}

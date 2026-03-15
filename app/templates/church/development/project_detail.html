@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{{ project['title'] }}{% endblock %}
+{% block page_title %}{{ project['title'] }}{% endblock %}
+{% block page_sub %}{{ project['project_type'] }} · {{ project['domain'] }} · {{ project['status'] }}{% endblock %}
+{% block topbar_actions %}
+{% if can_edit %}<a href="/church/development/new" class="btn btn-ghost btn-sm">+ New Project</a>{% endif %}
+{% endblock %}
+{% block content %}
+
+{% set raised_pct = ((project['amount_raised'] / project['total_budget']) * 100)|round(1) if project['total_budget'] and project['total_budget'] > 0 else 0 %}
+{% set spent_pct = ((project['amount_spent'] / project['total_budget']) * 100)|round(1) if project['total_budget'] and project['total_budget'] > 0 else 0 %}
+
+<!-- Project header -->
+<div class="card mb24">
+  <div class="profile-head">
+    <div style="width:60px;height:60px;background:linear-gradient(135deg,var(--t3),var(--t2));border-radius:var(--r-lg);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;box-shadow:0 4px 16px var(--t-glow)">🏗</div>
+    <div style="flex:1">
+      <div class="profile-name">{{ project['title'] }}</div>
+      <div class="profile-meta">
+        <span class="badge {{ 'badge-ok' if project['status']=='Completed' else 'badge-warn' if project['status']=='In Progress' else 'badge-info' if project['status']=='Fundraising' else 'badge-mk' }}">{{ project['status'] }}</span>
+        <span class="meta-item">{{ project['project_type'] }}</span>
+        <span class="meta-item">🏠 {{ project['domain'] }}</span>
+        {% if project['manager_name'] %}<span class="meta-item">👤 {{ project['manager_name'] }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Budget progress bar -->
+  {% if project['total_budget'] %}
+  <div style="padding:18px 28px;border-top:1px solid var(--ink-10)">
+    <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+      <div style="text-align:left">
+        <div class="amount" style="font-size:1.4rem;color:var(--ok)">{{ project['amount_raised'] | kes }}</div>
+        <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">Raised ({{ raised_pct }}%)</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-family:var(--f-display);font-size:1.2rem;font-weight:700;color:var(--ink)">{{ project['total_budget'] | kes }}</div>
+        <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">Total Budget</div>
+      </div>
+      <div style="text-align:right">
+        <div class="amount negative" style="font-size:1.4rem">{{ project['amount_spent'] | kes }}</div>
+        <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.07em">Spent ({{ spent_pct }}%)</div>
+      </div>
+    </div>
+    <div style="height:12px;background:var(--ink-10);border-radius:6px;overflow:hidden;position:relative">
+      <div style="height:100%;width:{{ [raised_pct,100]|min }}%;background:linear-gradient(90deg,var(--t2),var(--t3));border-radius:6px"></div>
+      <div style="position:absolute;top:0;left:0;height:100%;width:{{ [spent_pct,100]|min }}%;background:rgba(192,57,43,.4);border-radius:6px"></div>
+    </div>
+    <div style="font-size:.70rem;color:var(--ink-60);margin-top:6px;text-align:center">
+      KES {{ (project['total_budget'] - project['amount_raised']) | kes }} still needed to reach target
+    </div>
+  </div>
+  {% endif %}
+
+  <div style="padding:16px 28px;border-top:1px solid var(--ink-10)">
+    <div class="detail-grid">
+      {% if project['location'] %}<div><div class="detail-lbl">Location</div><div class="detail-val">{{ project['location'] }}</div></div>{% endif %}
+      {% if project['contractor'] %}<div><div class="detail-lbl">Contractor</div><div class="detail-val">{{ project['contractor'] }}</div></div>{% endif %}
+      {% if project['start_date'] %}<div><div class="detail-lbl">Start Date</div><div class="detail-val">{{ project['start_date'] | date_ke }}</div></div>{% endif %}
+      {% if project['target_completion'] %}<div><div class="detail-lbl">Target Completion</div><div class="detail-val">{{ project['target_completion'] | date_ke }}</div></div>{% endif %}
+    </div>
+    {% if project['description'] %}<div style="margin-top:12px;font-size:.83rem;color:var(--ink-60);line-height:1.7">{{ project['description'] }}</div>{% endif %}
+  </div>
+</div>
+
+<div class="two-col">
+  <!-- EXPENSES -->
+  <div>
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Expenses</div>
+        <span class="badge badge-no">{{ total_expenses | kes }}</span>
+      </div>
+      {% if expenses %}
+      <div class="table-wrapper"><table class="table">
+        <thead><tr><th>Category</th><th>Description</th><th>Vendor</th><th>Date</th><th class="tr">Amount</th></tr></thead>
+        <tbody>
+          {% for e in expenses %}
+          <tr>
+            <td><span class="badge badge-mk" style="font-size:.60rem">{{ e['category'].split('/')[0].strip() }}</span></td>
+            <td style="font-size:.80rem">{{ e['description'][:40] }}</td>
+            <td style="font-size:.76rem;color:var(--ink-60)">{{ e['vendor_name'] or '—' }}</td>
+            <td style="font-size:.76rem;color:var(--ink-60)">{{ e['expense_date'] | date_ke }}</td>
+            <td class="tr ff-mono" style="font-weight:700;color:var(--no)">{{ e['amount'] | kes }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <div class="empty" style="padding:24px"><div class="empty-text">No expenses recorded yet</div></div>
+      {% endif %}
+
+      {% if can_edit %}
+      <div style="padding:14px 22px;border-top:1px solid var(--ink-10)">
+        <details><summary style="cursor:pointer;font-size:.82rem;font-weight:600;color:var(--c2);margin-bottom:10px">+ Add Expense</summary>
+        <form method="POST" action="/church/development/{{ project['id'] }}/expense">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-row form-row-2">
+            <div class="form-group"><label class="form-label req">Category</label><select name="category" class="form-control">{% for c in expense_categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label class="form-label req">Amount (KES)</label><input type="number" name="amount" class="form-control" min="0" step="500" required /></div>
+          </div>
+          <div class="form-group"><label class="form-label req">Description</label><input type="text" name="description" class="form-control" required /></div>
+          <div class="form-row form-row-3">
+            <div class="form-group"><label class="form-label">Vendor</label><input type="text" name="vendor_name" class="form-control" /></div>
+            <div class="form-group"><label class="form-label">Method</label><select name="payment_method" class="form-control"><option>Bank Transfer</option><option>Cash</option><option>M-Pesa</option><option>Cheque</option></select></div>
+            <div class="form-group"><label class="form-label req">Date</label><input type="date" name="expense_date" class="form-control" required /></div>
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm">Record Expense</button>
+        </form></details>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- CONTRIBUTIONS -->
+  <div>
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Contributions</div>
+        <span class="badge badge-ok">{{ total_contributions | kes }}</span>
+      </div>
+      {% if contributions %}
+      {% for c in contributions %}
+      <div style="padding:10px 22px;border-bottom:1px solid var(--ink-10);display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <div style="font-weight:600;font-size:.82rem">{{ c['member_name'] or c['contributor_name'] or 'Anonymous' }}</div>
+          <div style="font-size:.70rem;color:var(--ink-60)">{{ c['contributor_type'] }} · {{ c['payment_method'] }} · {{ c['contribution_date'] | date_ke }}</div>
+        </div>
+        <div class="ff-mono" style="font-weight:700;color:var(--ok)">{{ c['amount'] | kes }}</div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty" style="padding:24px"><div class="empty-text">No contributions recorded yet</div></div>
+      {% endif %}
+
+      <div style="padding:14px 22px;border-top:1px solid var(--ink-10)">
+        <details><summary style="cursor:pointer;font-size:.82rem;font-weight:600;color:var(--c2);margin-bottom:10px">+ Add Contribution</summary>
+        <form method="POST" action="/church/development/{{ project['id'] }}/contribution">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-group"><label class="form-label req">Amount (KES)</label><input type="number" name="amount" class="form-control" min="100" step="100" required /></div>
+          <div class="form-row form-row-2">
+            <div class="form-group"><label class="form-label">Contributor Type</label><select name="contributor_type" class="form-control"><option>Member</option><option>External</option><option>Anonymous</option><option>Organization</option></select></div>
+            <div class="form-group"><label class="form-label">Method</label><select name="payment_method" class="form-control"><option>M-Pesa</option><option>Cash</option><option>Bank Transfer</option></select></div>
+          </div>
+          <div class="form-group"><label class="form-label">Reference / M-Pesa No.</label><input type="text" name="reference_number" class="form-control ff-mono" /></div>
+          <div class="form-group"><label class="form-label req">Date</label><input type="date" name="contribution_date" class="form-control" required /></div>
+          <button type="submit" class="btn btn-school btn-sm">Record Contribution</button>
+        </form></details>
+      </div>
+    </div>
+
+    {% if can_edit %}
+    <div class="card">
+      <div class="card-header"><div class="card-title">Update Project Status</div></div>
+      <div class="card-body">
+        <form method="POST" action="/church/development/{{ project['id'] }}/status">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control">{% for s in ['Planning','Fundraising','In Progress','Completed','On Hold','Cancelled'] %}<option {{ 'selected' if project['status']==s }}>{{ s }}</option>{% endfor %}</select></div>
+          <div class="form-group" id="completionField"><label class="form-label">Completion Date</label><input type="date" name="actual_completion" class="form-control" value="{{ project['actual_completion'] or '' }}" /></div>
+          <div class="form-group"><label class="form-label">Status Notes</label><input type="text" name="notes" class="form-control" value="{{ project['notes'] or '' }}" /></div>
+          <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

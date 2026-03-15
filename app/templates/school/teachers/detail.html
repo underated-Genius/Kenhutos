@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ teacher.full_name }}{% endblock %}
+{% block page_title %}Teacher Profile{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/teachers" class="btn btn-ghost btn-sm">← Teachers</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="sidebar-col">
+  <div>
+    <div class="card">
+      <div class="profile-header" style="background:linear-gradient(135deg,var(--school-pale),var(--surface));">
+        <div class="avatar avatar-primary avatar-xl">{{ teacher.first_name[0] }}{{ teacher.last_name[0] }}</div>
+        <div class="profile-info">
+          <h2 class="profile-name">{{ teacher.full_name }}</h2>
+          <div class="profile-meta">
+            <span class="profile-meta-item">🔢 {{ teacher['employee_number'] }}</span>
+            {% if teacher.phone %}<span class="profile-meta-item">📞 {{ teacher.phone }}</span>{% endif %}
+            {% if teacher.email %}<span class="profile-meta-item">✉️ {{ teacher.email }}</span>{% endif %}
+          </div>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+            {% if teacher.qualification %}<span class="badge badge-school">{{ teacher.qualification }}</span>{% endif %}
+            {% if teacher.specialization %}<span class="badge badge-info">{{ teacher.specialization }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">TSC Number</div>
+            <div class="detail-value">{{ teacher.tsc_number or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Hire Date</div>
+            <div class="detail-value">{{ teacher.hire_date | date_ke }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">🏫 Classes</span></div>
+      {% if classes %}
+      {% for cls in classes %}
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border-light);">
+        <div style="font-weight:600;font-size:0.86rem;">{{ cls.name }}</div>
+        <div style="font-size:0.72rem;color:var(--text-muted);">{{ cls['grade_level'] }} · {{ cls.academic_year }}</div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:20px;">
+        <div class="empty-state-text">No class assignments</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

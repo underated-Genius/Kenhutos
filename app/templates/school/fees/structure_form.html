@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Add Fee Item{% endblock %}
+{% block page_title %}Add Fee Item{% endblock %}
+{% block page_sub %}Post a new fee item to the fee structure{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <div class="card-header">
+    <div class="card-title">New Fee Structure Item</div>
+  </div>
+  <div class="card-body">
+    {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+    <form method="POST" action="/school/fees/structure/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label req">Academic Year</label>
+          <select name="academic_year" class="form-control">
+            {% for y in [2025,2026] %}<option value="{{ y }}">{{ y }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label req">Term</label>
+          <select name="term" class="form-control">
+            {% for t,n in [(1,'Term 1'),(2,'Term 2'),(3,'Term 3')] %}<option value="{{ t }}">{{ n }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label req">Grade Band</label>
+        <select name="grade_band" class="form-control">
+          {% for band, grades in grade_bands %}
+          <option value="{{ band }}">{{ band }} ({{ grades }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label req">Fee Type / Name</label>
+          <input type="text" name="fee_type" class="form-control" placeholder="e.g. Tuition Fee" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label req">Amount (KES)</label>
+          <input type="number" name="amount" class="form-control" min="0" step="50" placeholder="0" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <input type="text" name="description" class="form-control" placeholder="Brief description..." />
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">Due Date</label>
+          <input type="date" name="due_date" class="form-control" />
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" name="is_optional" /> Optional fee
+          </label>
+        </div>
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" name="is_annual" /> Annual (paid once/year)
+          </label>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button type="submit" class="btn btn-school">Post Fee Item</button>
+        <a href="/school/fees/structure" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

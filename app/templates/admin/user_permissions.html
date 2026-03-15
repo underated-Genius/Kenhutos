@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Permissions — {{ target['full_name'] }}{% endblock %}
+{% block page_title %}User Permissions{% endblock %}
+{% block page_sub %}{{ target['full_name'] }} · {{ target['role'] | replace('_',' ') }} · Customise access rights{% endblock %}
+{% block content %}
+
+{% if saved %}<div class="alert alert-ok">✓ Permissions saved for {{ target['full_name'] }}</div>{% endif %}
+
+<div class="domain-head danger mb24">
+  <div class="dh-icon">🔐</div>
+  <div>
+    <div class="dh-title">Permission Editor — {{ target['full_name'] }}</div>
+    <div class="dh-sub">
+      Role: <strong>{{ target['role'] | replace('_',' ') }}</strong> ·
+      Checked = has access · Greyed = from role default · <span style="color:var(--ok)">Green = extra grant</span>
+    </div>
+  </div>
+  <a href="/admin/users" class="btn btn-ghost btn-sm" style="margin-left:auto;flex-shrink:0">← Back</a>
+</div>
+
+<form method="POST" action="/admin/users/{{ target['id'] }}/permissions">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+  {% for group_name, perms in permissions.items() %}
+  <div class="card mb16">
+    <div class="card-header">
+      <div class="card-title" style="font-size:.92rem">{{ group_name }}</div>
+    </div>
+    <div class="card-body" style="padding:16px 22px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px">
+        {% for perm_key, perm_desc in perms %}
+        {% set is_default = perm_key in role_defaults %}
+        {% set is_granted = perm_key in effective %}
+        {% set is_extra = perm_key in extra_grants %}
+        <label style="
+          display:flex;align-items:flex-start;gap:10px;cursor:pointer;
+          padding:10px 12px;border-radius:var(--r-xs);
+          background:{% if is_extra %}rgba(26,122,74,.07){% elif is_default and is_granted %}rgba(46,134,171,.05){% else %}rgba(13,17,23,.02){% endif %};
+          border:1px solid {% if is_extra %}rgba(26,122,74,.20){% elif is_default and is_granted %}rgba(46,134,171,.12){% else %}rgba(13,17,23,.07){% endif %};
+          transition:all .15s
+        ">
+          <input type="checkbox" name="permissions" value="{{ perm_key }}"
+                 {{ 'checked' if is_granted }}
+                 style="margin-top:2px;accent-color:{% if is_extra %}var(--ok){% else %}var(--c2){% endif %};width:15px;height:15px" />
+          <div>
+            <div style="font-size:.80rem;font-weight:{% if is_granted %}700{% else %}500{% endif %};color:var(--ink)">{{ perm_desc }}</div>
+            <div style="font-size:.62rem;font-family:var(--f-mono);color:var(--ink-60);margin-top:1px">
+              {{ perm_key }}
+              {% if is_default and is_granted %}<span style="color:var(--c2)"> · role default</span>{% endif %}
+              {% if is_extra %}<span style="color:var(--ok)"> · explicitly granted</span>{% endif %}
+            </div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <div style="position:sticky;bottom:0;padding:16px;background:var(--surface);border-top:1px solid var(--ink-10);display:flex;gap:10px;z-index:10">
+    <button type="submit" class="btn btn-primary btn-lg">Save Permissions</button>
+    <a href="/admin/users" class="btn btn-ghost">Cancel</a>
+    <span style="margin-left:auto;font-size:.78rem;color:var(--ink-60);align-self:center">Changes take effect on next login</span>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Treasury Dashboard{% endblock %}
+{% block page_title %}Church Treasury{% endblock %}
+{% block page_sub %}{{ year }} Financial Overview — Deacon Samuel Mwangi, Treasurer{% endblock %}
+{% block topbar_actions %}
+<a href="/church/treasury/disbursements/new" class="btn btn-gold btn-sm">+ Disbursement</a>
+<a href="/church/treasury/remittances/new" class="btn btn-ghost btn-sm">↗ Remittance</a>
+{% endblock %}
+{% block content %}
+<div class="domain-head treasury mb24">
+  <div class="dh-icon">🏦</div>
+  <div>
+    <div class="dh-title">Treasury Dashboard</div>
+    <div class="dh-sub">Year-to-date · Fund requests · SDA hierarchy payments</div>
+  </div>
+</div>
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-icon go">💰</div><div><div class="stat-val sm text-ok">{{ ytd_income | kes }}</div><div class="stat-lbl">YTD Income {{ year }}</div></div></div>
+  <div class="stat-card"><div class="stat-icon re">💸</div><div><div class="stat-val sm">{{ ytd_disbursed | kes }}</div><div class="stat-lbl">YTD Disbursed</div></div></div>
+  <div class="stat-card"><div class="stat-icon ch">↗</div><div><div class="stat-val sm">{{ ytd_remitted | kes }}</div><div class="stat-lbl">YTD Remitted to SDA</div></div></div>
+  <div class="stat-card"><div class="stat-icon {% if net_balance >= 0 %}gr{% else %}re{% endif %}">⚖</div><div><div class="stat-val sm {% if net_balance < 0 %}text-no{% else %}text-ok{% endif %}">{{ net_balance | kes }}</div><div class="stat-lbl">Net Balance</div></div></div>
+  <div class="stat-card"><div class="stat-icon go">📅</div><div><div class="stat-val sm">{{ monthly_income | kes }}</div><div class="stat-lbl">This Month</div></div></div>
+  {% if pending_count %}
+  <div class="stat-card"><div class="stat-icon re">📨</div><div><div class="stat-val text-warn">{{ pending_count }}</div><div class="stat-lbl">Pending Requests</div><div class="stat-aux">{{ pending_amount | kes }} requested</div></div></div>
+  {% endif %}
+</div>
+<div class="two-col">
+  <div>
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Income Breakdown {{ year }}</div></div>
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr><th>Type</th><th class="tr">Total</th></tr></thead>
+          <tbody>
+            {% for r in income_breakdown %}
+            <tr><td style="font-weight:600">{{ r['donation_type'] }}</td><td class="tr ff-mono text-ok" style="font-weight:700">{{ r['total'] | kes }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Recent Disbursements</div><a href="/church/treasury/disbursements" class="btn btn-ghost btn-sm">All →</a></div>
+      {% for d in recent_disbursements %}
+      <div style="padding:10px 22px;border-bottom:1px solid var(--ink-10);display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div><div style="font-weight:600;font-size:.82rem">{{ d['dept_icon'] or '' }} {{ d['dept_name'] }}</div><div style="font-size:.70rem;color:var(--ink-60)">{{ d['purpose'][:40] }} · {{ d['disbursement_date'][:10] | date_ke }}</div></div>
+        <div class="ff-mono" style="font-weight:700;color:var(--no)">{{ d['amount'] | kes }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div>
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Pending Fund Requests</div><a href="/church/treasury/requests" class="btn btn-ghost btn-sm">All →</a></div>
+      {% if pending_count %}
+      <div style="padding:16px 22px;font-size:.84rem;color:var(--warn)">⚠ {{ pending_count }} request(s) awaiting your review</div>
+      {% else %}
+      <div style="padding:16px 22px;font-size:.84rem;color:var(--ok)">✓ No pending requests</div>
+      {% endif %}
+      <div class="card-footer"><a href="/church/treasury/requests?status=Pending" class="btn btn-gold btn-sm w-full">Review Requests →</a></div>
+    </div>
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Recent SDA Remittances</div><a href="/church/treasury/remittances" class="btn btn-ghost btn-sm">All →</a></div>
+      {% for r in recent_remittances %}
+      <div style="padding:10px 22px;border-bottom:1px solid var(--ink-10);display:flex;justify-content:space-between;gap:10px">
+        <div><div style="font-weight:600;font-size:.80rem">{{ r['recipient_entity'] }}</div><div style="font-size:.68rem;color:var(--ink-60)">{{ r['remittance_type'].split('(')[0][:30] }} · {{ r['sent_date'][:10] | date_ke }}</div></div>
+        <div class="ff-mono" style="font-weight:700;font-size:.80rem;color:var(--c1)">{{ r['amount'] | kes }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card fee-structure-card">
+      <div class="card-body">
+        <div class="quick-grid">
+          <a href="/church/treasury/requests/new" class="quick-action"><span class="qa-icon">📨</span>Fund Request</a>
+          <a href="/church/treasury/disbursements/new" class="quick-action"><span class="qa-icon">💸</span>Disburse</a>
+          <a href="/church/treasury/remittances/new" class="quick-action"><span class="qa-icon">↗</span>Remit to SDA</a>
+          <a href="/church/board/quarterly-report" class="quick-action"><span class="qa-icon">📊</span>Q Report</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

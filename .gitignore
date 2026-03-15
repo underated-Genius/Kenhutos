@@ -1,0 +1,44 @@
+# KenHut OS — Git Ignore
+
+# Database (contains private institutional data - NEVER commit)
+database/
+*.db
+*.db-shm
+*.db-wal
+
+# Environment config (contains secrets)
+.env
+
+# Logs
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+venv/
+env/
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDE
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Backups
+backups/
+*.bak

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — KenHut OS</title>
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+<div class="login-page">
+
+  <!-- Left panel -->
+  <div class="login-visual">
+    <div class="lv-bg"></div><div class="lv-orb1"></div><div class="lv-orb2"></div>
+    <div class="lv-brand">
+      <div class="lv-emblem">🕊</div>
+      <div class="lv-name">KenHut OS</div>
+      <div class="lv-tag">Church &amp; School Management<br>Kasarani · Nairobi · Kenya</div>
+      <div class="lv-div"></div>
+      <div class="lv-institutions">
+        <div class="lv-inst">
+          <div class="lv-inst-icon">⛪</div>
+          <div><div class="lv-inst-name">Kenhut SDA Church</div><div class="lv-inst-sub">Central Kenya Conference · Nairobi Field</div></div>
+        </div>
+        <div class="lv-inst">
+          <div class="lv-inst-icon">🏫</div>
+          <div><div class="lv-inst-name">Kenhut School</div><div class="lv-inst-sub">CBC Curriculum · PP1 – JSS3</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="login-form-side">
+    <div class="lf-wrap">
+
+      <div class="lf-greeting">Welcome back.</div>
+      <div class="lf-sub">Sign in to your KenHut OS account</div>
+
+      {% if request.args.get('msg') == 'password_reset' %}
+      <div class="alert alert-ok">✓ Password changed successfully. Please sign in.</div>
+      {% endif %}
+      {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+
+      <form method="POST" action="/auth/login">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label req">Username or Email</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter your username" autocomplete="username" autofocus required />
+        </div>
+        <div class="form-group">
+          <label class="form-label req">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-full btn-lg" style="margin-top:8px">Sign In →</button>
+      </form>
+
+      <div class="sep"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:.78rem;flex-wrap:wrap;gap:8px">
+        <a href="/auth/forgot-password" style="color:var(--c2)">Forgot password?</a>
+        <a href="/auth/signup" class="btn btn-ghost btn-sm" style="color:var(--c2);border-color:var(--c2)">🖊 New member? Sign up</a>
+      </div>
+
+      <!-- Default credentials (dev mode) -->
+      <details style="margin-top:20px">
+        <summary style="cursor:pointer;font-size:.72rem;color:var(--ink-60);font-weight:600;text-transform:uppercase;letter-spacing:.08em">Default Credentials (first setup)</summary>
+        <div style="margin-top:10px;background:var(--surface-2);border-radius:var(--r-xs);padding:14px;font-family:var(--f-mono);font-size:.72rem;line-height:2">
+          <div style="font-size:.65rem;color:var(--ink-60);font-family:var(--f-body);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Username → Password → Role</div>
+          <div><strong>superadmin</strong> → Overseer@2025! → <span style="color:var(--no)">SUPER ADMIN</span></div>
+          <div><strong>admin</strong> → Admin@2025 → ADMIN</div>
+          <div><strong>treasurer.church</strong> → Treasurer@2025 → <span style="color:var(--t2)">CHURCH TREASURER</span></div>
+          <div><strong>pastor.david</strong> → Church@2025 → CHURCH STAFF</div>
+          <div><strong>bursar.grace</strong> → Bursar@2025 → <span style="color:var(--s1)">SCHOOL BURSAR</span></div>
+          <div><strong>head.sarah</strong> → School@2025 → SCHOOL HEAD</div>
+          <div><strong>teacher.grace</strong> → Teacher@2025 → TEACHER</div>
+          <div><strong>parent.james</strong> → Parent@2025 → PARENT</div>
+        </div>
+      </details>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

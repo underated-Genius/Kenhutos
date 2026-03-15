@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Fee Structure{% endblock %}
+{% block page_title %}Fee Structure 2025{% endblock %}
+{% block page_sub %}Term {{ term }} · Structured by School Bursar · Visible to parents{% endblock %}
+
+{% block topbar_actions %}
+{% if can_edit %}
+<a href="/school/fees/structure/new" class="btn btn-school">
+  + Add Fee Item
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% if not can_edit %}
+<div class="view-only-banner">
+  👁 You are viewing the official fee structure. Contact the school bursar to make changes.
+</div>
+{% endif %}
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <select name="year" class="form-control" onchange="this.form.submit()">
+      {% for y in [2024,2025,2026] %}
+      <option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <select name="term" class="form-control" onchange="this.form.submit()">
+      {% for t,n in [(1,'Term 1'),(2,'Term 2'),(3,'Term 3')] %}
+      <option value="{{ t }}" {{ 'selected' if t==term }}>{{ n }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if not bands %}
+<div class="empty">
+  <span class="empty-icon">📋</span>
+  <div class="empty-title">No fee structure posted yet</div>
+  <div class="empty-text">The school bursar has not posted fees for Term {{ term }}, {{ year }} yet.</div>
+</div>
+{% else %}
+
+{% for band_name, band in bands.items() %}
+<div class="card fee-structure-card mb24">
+  <div class="card-header">
+    <div>
+      <div class="card-title" style="font-family:var(--f-display)">{{ band_name }}</div>
+      <div style="font-size:.72rem;color:var(--ink-60);margin-top:2px">
+        {{ band.fees[0]['grade_levels'] }}
+      </div>
+    </div>
+    <div class="amount neutral" style="font-size:1.4rem">
+      KES {{ '{:,.0f}'.format(band.total) }}<span style="font-size:.7rem;font-weight:400;color:var(--ink-60)">/term</span>
+    </div>
+  </div>
+  <div>
+    {% for fee in band.fees %}
+    <div class="fee-row">
+      <div>
+        <span class="fee-name">{{ fee['fee_type'] }}</span>
+        {% if fee['is_annual'] %}
+        <span class="badge badge-warn" style="margin-left:8px">Annual</span>
+        {% endif %}
+        {% if fee['is_optional'] %}
+        <span class="badge badge-mk" style="margin-left:8px">Optional</span>
+        {% endif %}
+        {% if fee['description'] %}
+        <div style="font-size:.70rem;color:var(--ink-60);margin-top:2px">{{ fee['description'] }}</div>
+        {% endif %}
+        {% if fee['due_date'] %}
+        <div style="font-size:.68rem;color:var(--warn)">Due: {{ fee['due_date'] | date_ke }}</div>
+        {% endif %}
+      </div>
+      <div style="text-align:right">
+        <div class="fee-amt">KES {{ '{:,.0f}'.format(fee['amount']) }}</div>
+        {% if can_edit %}
+        <form method="POST" action="/school/fees/structure/{{ fee['id'] }}/toggle" style="display:inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-ghost btn-sm" style="font-size:.60rem;color:var(--no)">
+            {{ '✓ Active' if fee['is_active'] else '✗ Inactive' }}
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    <div class="fee-total-row">
+      <span>Term Total (compulsory)</span>
+      <span>KES {{ '{:,.0f}'.format(band.total) }}</span>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<div class="card-paper" style="padding:16px 22px;margin-top:8px">
+  <div style="font-size:.70rem;color:var(--ink-60);line-height:1.8">
+    <strong>Payment Methods:</strong> M-Pesa Paybill · Cash at school office · Bank Transfer<br>
+    <strong>M-Pesa Paybill:</strong> 123456 · Account: Student Admission Number<br>
+    <strong>Office Hours:</strong> Monday–Friday 7:30 AM – 5:00 PM · Saturday 8:00 AM – 12:00 PM<br>
+    <strong>Enquiries:</strong> bursar@kenhut.school · +254 722 000 001
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

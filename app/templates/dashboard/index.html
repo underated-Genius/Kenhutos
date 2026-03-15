@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}{{ settings.CHURCH_NAME }} &amp; {{ settings.SCHOOL_NAME }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="/health" class="btn btn-ghost btn-sm" title="System status">⊙ Live</a>
+{% endblock %}
+
+{% block content %}
+{% set role = user['role'] %}
+
+<!-- STAT GRID -->
+<div class="stat-grid">
+  {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF','CHURCH_TREASURER') %}
+  <div class="stat-card">
+    <div class="stat-icon ch">👥</div>
+    <div>
+      <div class="stat-val">{{ stats.total_members or 0 }}</div>
+      <div class="stat-lbl">Church Members</div>
+      <div class="stat-aux">{{ stats.active_members or 0 }} active</div>
+    </div>
+  </div>
+  {% endif %}
+  {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_TREASURER') %}
+  <div class="stat-card">
+    <div class="stat-icon go">💰</div>
+    <div>
+      <div class="stat-val sm">{{ stats.monthly_donations | kes }}</div>
+      <div class="stat-lbl">This Month</div>
+      <div class="stat-aux">{{ stats.donation_count or 0 }} offerings</div>
+    </div>
+  </div>
+  {% endif %}
+  {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD','SCHOOL_BURSAR','TEACHER') %}
+  <div class="stat-card">
+    <div class="stat-icon sc">🎒</div>
+    <div>
+      <div class="stat-val">{{ stats.total_students or 0 }}</div>
+      <div class="stat-lbl">Students Enrolled</div>
+      <div class="stat-aux">{{ stats.total_classrooms or 0 }} classes</div>
+    </div>
+  </div>
+  {% endif %}
+  {% if role in ('SUPER_ADMIN','SCHOOL_BURSAR','SCHOOL_HEAD') %}
+  <div class="stat-card">
+    <div class="stat-icon re">⚠</div>
+    <div>
+      <div class="stat-val sm text-no">{{ stats.fee_outstanding | kes }}</div>
+      <div class="stat-lbl">Fees Outstanding</div>
+      <div class="stat-aux">Term 1, 2025</div>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon gr">✅</div>
+    <div>
+      <div class="stat-val sm text-ok">{{ stats.fee_collected | kes }}</div>
+      <div class="stat-lbl">Fees Collected</div>
+      <div class="stat-aux">{{ stats.fee_collection_rate }}% rate</div>
+    </div>
+  </div>
+  {% endif %}
+  {% if role in ('SUPER_ADMIN','ADMIN') %}
+  <div class="stat-card">
+    <div class="stat-icon mk">⚙</div>
+    <div>
+      <div class="stat-val">{{ stats.total_users or 0 }}</div>
+      <div class="stat-lbl">System Users</div>
+      <div class="stat-aux">{{ stats.total_teachers or 0 }} teachers</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MAIN CONTENT GRID -->
+<div class="two-col">
+
+  <!-- LEFT COLUMN -->
+  <div>
+
+    <!-- Upcoming Events -->
+    {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF','CHURCH_TREASURER','MEMBER') %}
+    {% if stats.upcoming_events %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">📅 Upcoming Events</div>
+        <a href="/church/events/" class="btn btn-ghost btn-sm">View all →</a>
+      </div>
+      {% for evt in stats.upcoming_events %}
+      <div style="padding:14px 22px;border-bottom:1px solid var(--ink-10);display:flex;align-items:center;gap:14px">
+        <div style="flex-shrink:0;width:44px;text-align:center">
+          <div style="font-family:var(--f-display);font-size:1.3rem;font-weight:700;color:var(--c1);line-height:1">{{ evt['start_date'][8:10] }}</div>
+          <div style="font-size:.58rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-60)">{{ ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][evt['start_date'][5:7]|int] }}</div>
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;font-size:.85rem;color:var(--ink)">{{ evt['title'] }}</div>
+          <div style="font-size:.72rem;color:var(--ink-60);margin-top:2px">{{ evt['event_type'] }} · {{ evt['venue'] or 'TBA' }}</div>
+        </div>
+        <span class="badge badge-ch">{{ evt['status'] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+
+    <!-- Church Finance Chart (treasurer/admin) -->
+    {% if role in ('SUPER_ADMIN','CHURCH_TREASURER','ADMIN') %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">💰 Donation Trends</div>
+        <span class="badge badge-go">2025</span>
+      </div>
+      <div class="card-body">
+        <div class="chart-box">
+          <canvas id="donationChart"></canvas>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Student Grade Enrollment -->
+    {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD','SCHOOL_BURSAR','TEACHER') %}
+    {% if stats.grade_enrollment %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">🏫 Enrollment by Grade</div>
+        <a href="/school/students/" class="btn btn-ghost btn-sm">View all →</a>
+      </div>
+      <div class="card-body" style="padding-bottom:8px">
+        {% for grade, count in stats.grade_enrollment %}
+        <div style="margin-bottom:10px">
+          <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:4px">
+            <span style="font-weight:600">{{ grade }}</span>
+            <span style="color:var(--ink-60)">{{ count }} students</span>
+          </div>
+          <div style="height:6px;background:var(--ink-10);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:{{ [count * 4, 100]|min }}%;background:linear-gradient(90deg,var(--s2),var(--s1));border-radius:3px"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+  </div>
+
+  <!-- RIGHT COLUMN — Quick Actions + Recents -->
+  <div>
+
+    <!-- Quick Actions -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">⚡ Quick Actions</div></div>
+      <div class="card-body">
+        <div class="quick-grid">
+          {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF') %}
+          <a href="/church/members/new" class="quick-action">
+            <span class="qa-icon">👤</span>New Member
+          </a>
+          <a href="/church/events/new" class="quick-action">
+            <span class="qa-icon">📅</span>New Event
+          </a>
+          {% endif %}
+          {% if role in ('SUPER_ADMIN','CHURCH_TREASURER') %}
+          <a href="/church/donations/new" class="quick-action">
+            <span class="qa-icon">💰</span>Record Offering
+          </a>
+          {% endif %}
+          {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD') %}
+          <a href="/school/students/new" class="quick-action">
+            <span class="qa-icon">🎒</span>Enroll Student
+          </a>
+          {% endif %}
+          {% if role in ('SUPER_ADMIN','SCHOOL_BURSAR') %}
+          <a href="/school/fees/new" class="quick-action">
+            <span class="qa-icon">💳</span>Record Payment
+          </a>
+          <a href="/school/fees/structure/new" class="quick-action">
+            <span class="qa-icon">📋</span>Post Fee Item
+          </a>
+          {% endif %}
+          {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD','TEACHER') %}
+          <a href="/school/attendance/" class="quick-action">
+            <span class="qa-icon">✅</span>Mark Attendance
+          </a>
+          <a href="/school/assessments/new" class="quick-action">
+            <span class="qa-icon">📝</span>CBC Assessment
+          </a>
+          {% endif %}
+          {% if role == 'SUPER_ADMIN' %}
+          <a href="/admin/audit" class="quick-action">
+            <span class="qa-icon">🔎</span>Audit Log
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Donations -->
+    {% if role in ('SUPER_ADMIN','CHURCH_TREASURER') and stats.recent_donations %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Recent Offerings</div>
+        <a href="/church/donations/" class="btn btn-ghost btn-sm">All →</a>
+      </div>
+      {% for d in stats.recent_donations %}
+      <div style="padding:11px 18px;border-bottom:1px solid var(--ink-10);display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-size:.82rem;font-weight:600">{{ d['donation_type'] }}</div>
+          <div style="font-size:.70rem;color:var(--ink-60)">{{ d['donation_date'] | date_ke }} · {{ d['payment_method'] }}</div>
+        </div>
+        <div style="font-family:var(--f-mono);font-size:.84rem;font-weight:700;color:var(--ok)">{{ d['amount'] | kes }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Fee Status Summary -->
+    {% if role in ('SUPER_ADMIN','SCHOOL_BURSAR','SCHOOL_HEAD') and stats.fee_status_breakdown %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Fee Status</div>
+        <a href="/school/fees/outstanding" class="btn btn-ghost btn-sm">Outstanding →</a>
+      </div>
+      <div class="card-body">
+        {% for status, count in stats.fee_status_breakdown %}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <span class="badge {% if status=='Paid' %}badge-ok{% elif status=='Partial' %}badge-warn{% else %}badge-no{% endif %}">
+            {{ status }}
+          </span>
+          <span style="font-size:.85rem;font-weight:700">{{ count }} records</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Cross-domain notice for church treasurer -->
+    {% if role == 'CHURCH_TREASURER' %}
+    <div class="card treasury-card">
+      <div class="card-header">
+        <div class="card-title">🏦 Church Treasury Role</div>
+      </div>
+      <div class="card-body">
+        <p style="font-size:.82rem;color:var(--ink-60);margin-bottom:14px">
+          As Church Treasurer, you run all church finances and can view school finance reports for oversight — but cannot modify school records.
+        </p>
+        <a href="/treasurer/school-report" class="btn btn-gold btn-sm">
+          📊 View School Finance Report
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{% if role in ('SUPER_ADMIN','CHURCH_TREASURER','ADMIN') %}
+<script>
+window.addEventListener('DOMContentLoaded',function(){
+  const ctx = document.getElementById('donationChart');
+  if(!ctx) return;
+  const data = {{ stats.donation_monthly_data | tojson if stats.donation_monthly_data else '[]' }};
+  if(!data.length) return;
+  new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: data.map(d=>d.label),
+      datasets:[{
+        label:'Donations (KES)',
+        data: data.map(d=>d.amount),
+        backgroundColor:'rgba(41,128,185,.75)',
+        borderColor:'rgba(27,79,114,1)',
+        borderWidth:2,
+        borderRadius:6,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{grid:{color:'rgba(0,0,0,.06)'},ticks:{callback:v=>'KES '+v.toLocaleString()}},
+        x:{grid:{display:false}}
+      }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% block title %}Q{{ quarter }} {{ year }} Board Report{% endblock %}
+{% block page_title %}Quarterly Board Report{% endblock %}
+{% block page_sub %}{{ report.quarter_name }} · {{ year }} · Kenhut SDA Church{% endblock %}
+{% block topbar_actions %}
+<div class="filter-bar no-print" style="margin:0;padding:8px 14px">
+  <form method="GET" style="display:flex;gap:8px">
+    <select name="year" class="form-control" onchange="this.form.submit()">{% for y in [2025,2024] %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+    <select name="quarter" class="form-control" onchange="this.form.submit()">{% for q,n in quarters.items() %}<option value="{{ q }}" {{ 'selected' if q==quarter }}>{{ n.split('(')[0].strip() }}</option>{% endfor %}</select>
+  </form>
+</div>
+<button onclick="window.print()" class="btn btn-outline btn-sm no-print">🖨 Print</button>
+{% endblock %}
+{% block content %}
+
+<!-- REPORT HEADER (print-friendly) -->
+<div style="text-align:center;padding:20px 0 28px;border-bottom:3px solid var(--ink);margin-bottom:28px" class="print-header">
+  <div style="font-family:var(--f-display);font-size:1.8rem;font-weight:700;color:var(--ink)">Kenhut Seventh-day Adventist Church</div>
+  <div style="font-size:.85rem;color:var(--ink-60);margin-top:4px">Kasarani, Nairobi · Central Kenya Conference · Nairobi Field</div>
+  <div style="font-family:var(--f-display);font-size:1.3rem;font-weight:600;color:var(--c1);margin-top:12px">Church Board Quarterly Report</div>
+  <div style="font-size:.90rem;color:var(--ink-60)">{{ report.quarter_name }} · {{ year }}</div>
+</div>
+
+<!-- SUMMARY STATS -->
+<div class="stat-grid mb24">
+  <div class="stat-card"><div class="stat-icon go">💰</div>
+    <div><div class="stat-val sm text-ok">{{ report.total_income | kes }}</div><div class="stat-lbl">Quarter Income</div></div>
+  </div>
+  <div class="stat-card"><div class="stat-icon re">💸</div>
+    <div><div class="stat-val sm">{{ report.total_disbursed | kes }}</div><div class="stat-lbl">Disbursements</div></div>
+  </div>
+  <div class="stat-card"><div class="stat-icon ch">↗</div>
+    <div><div class="stat-val sm">{{ report.total_remitted | kes }}</div><div class="stat-lbl">SDA Remittances</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon {% if report.net_balance >= 0 %}gr{% else %}re{% endif %}">⚖</div>
+    <div>
+      <div class="stat-val sm {% if report.net_balance < 0 %}text-no{% else %}text-ok{% endif %}">{{ report.net_balance | kes }}</div>
+      <div class="stat-lbl">Net Balance</div>
+    </div>
+  </div>
+  <div class="stat-card"><div class="stat-icon ch">👥</div>
+    <div><div class="stat-val">{{ report.total_members }}</div><div class="stat-lbl">Active Members</div><div class="stat-aux">+{{ report.new_members }} this quarter</div></div>
+  </div>
+  <div class="stat-card"><div class="stat-icon sc">📅</div>
+    <div><div class="stat-val">{{ report.events_count }}</div><div class="stat-lbl">Events Held</div></div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div>
+    <!-- Income Breakdown -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">1. Income Analysis</div><span class="badge badge-ok">{{ report.total_income | kes }}</span></div>
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr><th>Offering / Tithe Type</th><th class="tr">Amount</th><th class="tr">% of Total</th></tr></thead>
+          <tbody>
+            {% for r in report.income_by_type %}
+            {% set pct = ((r['total'] / report.total_income * 100) | round(1)) if report.total_income > 0 else 0 %}
+            <tr>
+              <td style="font-weight:600">{{ r['donation_type'] }}</td>
+              <td class="tr ff-mono text-ok" style="font-weight:700">{{ r['total'] | kes }}</td>
+              <td class="tr">
+                <div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">
+                  <div style="width:60px;height:6px;background:var(--ink-10);border-radius:3px;overflow:hidden"><div style="height:100%;width:{{ pct }}%;background:var(--ok);border-radius:3px"></div></div>
+                  <span style="font-size:.76rem;font-weight:700">{{ pct }}%</span>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Disbursements by Department -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">2. Disbursements by Department</div><span class="badge badge-no">{{ report.total_disbursed | kes }}</span></div>
+      {% if report.disbursements_by_dept %}
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr><th>Department</th><th class="tr">Amount Disbursed</th></tr></thead>
+          <tbody>
+            {% for d in report.disbursements_by_dept %}
+            <tr>
+              <td style="font-weight:600">{{ d['dept_icon'] or '' }} {{ d['dept_name'] }}</td>
+              <td class="tr ff-mono" style="font-weight:700;color:var(--no)">{{ d['total'] | kes }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="padding:20px 22px;font-size:.82rem;color:var(--ink-60)">No disbursements this quarter.</div>
+      {% endif %}
+    </div>
+
+    <!-- Development Projects -->
+    {% if report.dev_projects %}
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">5. Development Projects</div></div>
+      {% for p in report.dev_projects %}
+      <div style="padding:12px 22px;border-bottom:1px solid var(--ink-10)">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div>
+            <div style="font-weight:700;font-size:.84rem">{{ p['title'] }}</div>
+            <div style="font-size:.72rem;color:var(--ink-60)">{{ p['project_type'] }} · {{ p['status'] }}</div>
+          </div>
+          <span class="badge {{ 'badge-ok' if p['status']=='Completed' else 'badge-warn' if p['status']=='In Progress' else 'badge-info' }}">{{ p['status'] }}</span>
+        </div>
+        {% if p['total_budget'] %}
+        <div style="margin-top:8px">
+          {% set progress = ((p['amount_raised'] / p['total_budget']) * 100)|round(1) if p['total_budget'] > 0 else 0 %}
+          <div style="display:flex;justify-content:space-between;font-size:.70rem;color:var(--ink-60);margin-bottom:3px">
+            <span>Budget: {{ p['total_budget'] | kes }}</span>
+            <span>Raised: {{ p['amount_raised'] | kes }} ({{ progress }}%)</span>
+          </div>
+          <div style="height:6px;background:var(--ink-10);border-radius:3px;overflow:hidden"><div style="height:100%;width:{{ [progress, 100]|min }}%;background:var(--t2);border-radius:3px"></div></div>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <!-- SDA Remittances -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">3. SDA Hierarchy Remittances</div><span class="badge badge-ch">{{ report.total_remitted | kes }}</span></div>
+      {% if report.remittances %}
+      <div class="table-wrapper">
+        <table class="table">
+          <thead><tr><th>Type</th><th>To</th><th class="tr">Amount</th></tr></thead>
+          <tbody>
+            {% for r in report.remittances %}
+            <tr>
+              <td style="font-size:.78rem">{{ r['remittance_type'].split('(')[0].strip() }}</td>
+              <td style="font-size:.78rem;color:var(--c1)">{{ r['recipient_entity'] }}</td>
+              <td class="tr ff-mono" style="font-weight:700;color:var(--c1)">{{ r['total'] | kes }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div style="padding:20px 22px;font-size:.82rem;color:var(--ink-60)">No remittances recorded this quarter.</div>
+      {% endif %}
+    </div>
+
+    <!-- Events -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">4. Church Activities</div><span class="badge badge-sc">{{ report.events_count }}</span></div>
+      {% if report.events_held %}
+      {% for e in report.events_held %}
+      <div style="padding:10px 22px;border-bottom:1px solid var(--ink-10)">
+        <div style="font-weight:600;font-size:.83rem">{{ e['title'] }}</div>
+        <div style="font-size:.70rem;color:var(--ink-60)">{{ e['event_type'] }} · {{ e['start_date'][:10] | date_ke }}{% if e['actual_attendance'] %} · {{ e['actual_attendance'] }} attended{% endif %}</div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div style="padding:20px 22px;font-size:.82rem;color:var(--ink-60)">No completed events this quarter.</div>
+      {% endif %}
+    </div>
+
+    <!-- Fund Requests Summary -->
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">6. Fund Requests Summary</div></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div style="text-align:center;padding:12px;background:var(--warn-bg);border-radius:var(--r-xs)">
+            <div style="font-family:var(--f-display);font-size:1.5rem;font-weight:700;color:var(--warn)">{{ report.pending_requests }}</div>
+            <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.06em">Pending</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:var(--ok-bg);border-radius:var(--r-xs)">
+            <div style="font-family:var(--f-display);font-size:1.5rem;font-weight:700;color:var(--ok)">{{ report.approved_requests }}</div>
+            <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.06em">Approved</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer"><a href="/church/treasury/requests" class="btn btn-ghost btn-sm">View All Requests →</a></div>
+    </div>
+
+    <!-- Sign-off section (print) -->
+    <div class="card-paper" style="padding:20px">
+      <div class="detail-sec-title">Board Sign-off</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:12px">
+        {% for role in ['Church Treasurer', 'Church Clerk', 'Head Elder', 'Pastor'] %}
+        <div style="padding-top:32px;border-top:1px solid var(--ink-40)">
+          <div style="font-size:.72rem;color:var(--ink-60)">{{ role }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

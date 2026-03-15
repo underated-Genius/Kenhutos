@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}{{ member['full_name'] }}{% endblock %}
+{% block page_title %}Member Profile{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/members/{{ member['id'] }}/edit" class="btn btn-outline btn-sm">Edit</a>
+  <a href="/church/members" class="btn btn-ghost btn-sm">← Members</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="profile-header">
+    <div class="avatar avatar-church avatar-xl" style="font-size:1.6rem;">
+      {{ member['first_name'][0] }}{{ member['last_name'][0] }}
+    </div>
+    <div class="profile-info">
+      <h2 class="profile-name">{{ member['full_name'] }}</h2>
+      <div class="profile-meta">
+        <span class="profile-meta-item">🔢 {{ member['member_number'] }}</span>
+        {% if member['phone'] %}<span class="profile-meta-item">📞 {{ member['phone'] }}</span>{% endif %}
+        {% if member['email'] %}<span class="profile-meta-item">✉️ {{ member['email'] }}</span>{% endif %}
+        {% if member['occupation'] %}<span class="profile-meta-item">💼 {{ member['occupation'] }}</span>{% endif %}
+        {% if member['address'] %}<span class="profile-meta-item">📍 {{ member['address'] }}</span>{% endif %}
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        {% if member['membership_status'] == 'Active' %}
+        <span class="badge badge-success">✓ Active Member</span>
+        {% else %}
+        <span class="badge badge-warning">{{ member['membership_status'] }}</span>
+        {% endif %}
+        {% if member['gender'] %}<span class="badge badge-muted">{{ member['gender'] }}</span>{% endif %}
+        {% if member.marital_status %}<span class="badge badge-muted">{{ member.marital_status.value }}</span>{% endif %}
+        {% if member.age %}<span class="badge badge-muted">Age {{ member.age }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Content -->
+  <div class="card-body">
+    <div class="two-col">
+      <!-- Left column -->
+      <div>
+        <div class="detail-section">
+          <div class="detail-section-title">⛪ Church Information</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Baptism Date</div>
+              <div class="detail-value">{{ member.baptism_date | date_ke }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Baptism Church</div>
+              <div class="detail-value">{{ member.baptism_church or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Membership Since</div>
+              <div class="detail-value">{{ member.membership_date | date_ke }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Previous Church</div>
+              <div class="detail-value">{{ member.previous_church or '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">👤 Personal Details</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Date of Birth</div>
+              <div class="detail-value">{{ member.date_of_birth | date_ke }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">National ID</div>
+              <div class="detail-value">{{ member.id_number or '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">🙏 Ministry & Gifts</div>
+          <div class="detail-grid" style="grid-template-columns:1fr;">
+            <div class="detail-item">
+              <div class="detail-label">Spiritual Gifts</div>
+              <div class="detail-value">{{ member.spiritual_gifts or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Ministry Interests</div>
+              <div class="detail-value">{{ member.ministry_interests or '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">🆘 Emergency Contact</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Next of Kin</div>
+              <div class="detail-value">{{ member.next_of_kin or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Relationship</div>
+              <div class="detail-value">{{ member.next_of_kin_relation or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Phone</div>
+              <div class="detail-value">{{ member.next_of_kin_phone or '—' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column -->
+      <div>
+        <!-- Departments -->
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <span class="card-title">🏛️ Departments</span>
+            <button onclick="document.getElementById('addDeptModal').style.display='flex'"
+                    class="btn btn-ghost btn-sm">+ Assign</button>
+          </div>
+          {% if dept_memberships %}
+          <div>
+            {% for dm in dept_memberships %}
+            <div style="padding:10px 16px;border-bottom:1px solid var(--border-light);">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-weight:600;font-size:0.84rem;">
+                    {{ dm.department.icon or '🏛️' }} {{ dm.department.name }}
+                  </div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);">
+                    {{ dm.role.value }} · Since {{ dm.joined_date | date_ke }}
+                  </div>
+                </div>
+                {% if dm.role.value == 'Director' %}
+                <span class="badge badge-church">Director</span>
+                {% elif dm.role.value == 'Assistant Director' %}
+                <span class="badge badge-primary">Asst. Director</span>
+                {% else %}
+                <span class="badge badge-muted">{{ dm.role.value }}</span>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state" style="padding:24px;">
+            <div class="empty-state-icon">🏛️</div>
+            <div class="empty-state-title">Not assigned to any department</div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Donations Summary -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">💰 Giving History</span>
+            <a href="/church/donations/new" class="btn btn-ghost btn-sm">+ Record</a>
+          </div>
+          <div class="card-body" style="padding-bottom:0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span style="font-size:0.8rem;color:var(--text-secondary);">Total Contributions</span>
+              <strong style="font-size:1.1rem;color:var(--success);">{{ total_donated | kes }}</strong>
+            </div>
+          </div>
+          {% if donations %}
+          <div>
+            {% for d in donations %}
+            <div style="padding:8px 16px;border-top:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-size:0.78rem;font-weight:600;">{{ d['donation_type'] }}</div>
+                <div style="font-size:0.68rem;color:var(--text-muted);">{{ d.donation_date | date_ke }} · {{ d['payment_method'] }}</div>
+              </div>
+              <span style="font-weight:700;font-size:0.84rem;color:var(--success);">{{ d.amount | kes }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state" style="padding:20px;">
+            <div class="empty-state-text">No giving records</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Assign Department Modal -->
+<div id="addDeptModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card" style="width:400px;max-width:90vw;">
+    <div class="card-header">
+      <span class="card-title">Assign to Department</span>
+      <button onclick="document.getElementById('addDeptModal').style.display='none'"
+              class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <form method="POST" action="/church/members/{{ member['id'] }}/add-department">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label required">Department</label>
+          <select name="department_id" class="form-control" required>
+            {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.icon or '🏛️' }} {{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select name="role" class="form-control">
+            {% for role in dept_roles %}
+            <option value="{{ role }}">{{ role }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date Joined</label>
+          <input type="date" name="joined_date" class="form-control" />
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="document.getElementById('addDeptModal').style.display='none'"
+                class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-church">Assign</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

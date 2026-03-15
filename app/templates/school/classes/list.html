@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block page_title %}Class Management{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ settings.SCHOOL_NAME }}</p>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/classes/new" class="btn btn-school">+ New Class</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-header school" style="margin-bottom:20px;">
+  <span class="domain-icon">🏫</span>
+  <div>
+    <div class="domain-title">Classes & Streams</div>
+    <div class="domain-sub">PP1 through JSS — CBC Curriculum</div>
+  </div>
+</div>
+
+<div class="table-wrapper">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Class Name</th>
+        <th>Grade Level</th>
+        <th>Academic Year</th>
+        <th>Class Teacher</th>
+        <th style="text-align:center;">Students</th>
+        <th>Room</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in class_data %}
+      <tr>
+        <td>
+          <div style="font-weight:600;font-size:0.86rem;">{{ item.cls.name }}</div>
+        </td>
+        <td>
+          {% if item.cls['grade_level'] in ['PP1', 'PP2'] %}
+          <span class="badge badge-school">{{ item.cls['grade_level'] }}</span>
+          {% elif 'JSS' in item.cls['grade_level'] %}
+          <span class="badge badge-primary">{{ item.cls['grade_level'] }}</span>
+          {% else %}
+          <span class="badge badge-info">{{ item.cls['grade_level'] }}</span>
+          {% endif %}
+        </td>
+        <td style="font-size:0.83rem;">{{ item.cls.academic_year }}</td>
+        <td>
+          {% if item.cls.class_teacher %}
+          <a href="/school/teachers/{{ item.cls.class_teacher.id }}" style="color:var(--primary);text-decoration:none;font-size:0.83rem;">
+            {{ item.cls.class_teacher.full_name }}
+          </a>
+          {% else %}
+          <span style="font-size:0.83rem;color:var(--text-muted);">—</span>
+          {% endif %}
+        </td>
+        <td style="text-align:center;">
+          <span class="badge badge-success">{{ item.student_count }}</span>
+          {% if item.cls.capacity %}
+          <span style="font-size:0.7rem;color:var(--text-muted);"> / {{ item.cls.capacity }}</span>
+          {% endif %}
+        </td>
+        <td style="font-size:0.83rem;color:var(--text-muted);">{{ item.cls.room_number or '—' }}</td>
+        <td><a href="/school/classes/{{ item.cls.id }}" class="table-action">Manage →</a></td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7">
+          <div class="empty-state">
+            <div class="empty-state-icon">🏫</div>
+            <div class="empty-state-title">No classes created yet</div>
+            <div class="empty-state-text">Create classes to organize students by grade level.</div>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Attendance Report{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print</button>
+  <a href="/school/attendance" class="btn btn-ghost btn-sm">← Mark Attendance</a>
+{% endblock %}
+
+{% block content %}
+
+<form method="GET" class="filter-bar" style="margin-bottom:20px;">
+  <select name="classroom_id" class="form-control" style="width:180px;">
+    <option value="">— Select Class —</option>
+    {% for cls in classrooms %}
+    <option value="{{ cls.id }}" {% if classroom_id and classroom_id == cls.id %}selected{% endif %}>
+      {{ cls.name }}
+    </option>
+    {% endfor %}
+  </select>
+  <select name="month" class="form-control" style="width:120px;">
+    {% for m in range(1, 13) %}
+    <option value="{{ m }}" {% if month == m %}selected{% endif %}>
+      {{ ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m] }}
+    </option>
+    {% endfor %}
+  </select>
+  <select name="year" class="form-control" style="width:100px;">
+    {% for y in [2024, 2025] %}
+    <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-school btn-sm">Generate Report</button>
+</form>
+
+{% if selected_classroom and report_data %}
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <span class="card-title">{{ selected_classroom.name }} — Attendance Report</span>
+      <div style="font-size:0.75rem;color:var(--text-muted);">
+        {{ ['','January','February','March','April','May','June','July','August','September','October','November','December'][month] }} {{ year }}
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.72rem;color:var(--text-muted);">Class Teacher</div>
+      <div style="font-size:0.84rem;font-weight:600;">
+        {{ selected_classroom.class_teacher.full_name if selected_classroom.class_teacher else '—' }}
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrapper" style="border:none;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student Name</th>
+          <th>Adm. No.</th>
+          <th style="text-align:center;color:var(--success);">Present</th>
+          <th style="text-align:center;color:var(--danger);">Absent</th>
+          <th style="text-align:center;color:var(--warning);">Late</th>
+          <th style="text-align:center;">Total Days</th>
+          <th style="text-align:center;">Attendance %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report_data %}
+        <tr>
+          <td style="font-size:0.78rem;color:var(--text-muted);">{{ loop.index }}</td>
+          <td>
+            <a href="/school/students/{{ row.student.id }}" style="color:var(--primary);font-weight:500;text-decoration:none;font-size:0.84rem;">
+              {{ row.student.full_name }}
+            </a>
+          </td>
+          <td style="font-family:monospace;font-size:0.75rem;color:var(--text-muted);">{{ row.student['admission_number'] }}</td>
+          <td style="text-align:center;font-weight:700;color:var(--success);">{{ row.present }}</td>
+          <td style="text-align:center;font-weight:700;color:{% if row.absent > 3 %}var(--danger){% else %}var(--text-secondary){% endif %};">
+            {{ row.absent }}
+          </td>
+          <td style="text-align:center;color:var(--warning);">{{ row.late }}</td>
+          <td style="text-align:center;color:var(--text-secondary);">{{ row.total }}</td>
+          <td style="text-align:center;">
+            {% if row.total > 0 %}
+            <div style="display:flex;align-items:center;gap:8px;justify-content:center;">
+              <div style="width:60px;height:6px;background:var(--border);border-radius:3px;overflow:hidden;">
+                <div style="height:100%;width:{{ row.percentage }}%;background:{% if row.percentage >= 80 %}var(--success){% elif row.percentage >= 60 %}var(--warning){% else %}var(--danger){% endif %};border-radius:3px;"></div>
+              </div>
+              <span style="font-weight:600;font-size:0.82rem;color:{% if row.percentage >= 80 %}var(--success){% elif row.percentage >= 60 %}var(--warning){% else %}var(--danger){% endif %};">
+                {{ row.percentage }}%
+              </span>
+            </div>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--surface-2);">
+          <td colspan="2" style="font-weight:700;">Class Totals</td>
+          <td></td>
+          <td style="text-align:center;font-weight:700;color:var(--success);">{{ report_data | sum(attribute='present') }}</td>
+          <td style="text-align:center;font-weight:700;color:var(--danger);">{{ report_data | sum(attribute='absent') }}</td>
+          <td style="text-align:center;font-weight:700;color:var(--warning);">{{ report_data | sum(attribute='late') }}</td>
+          <td style="text-align:center;font-weight:700;">{{ report_data | sum(attribute='total') }}</td>
+          <td style="text-align:center;font-weight:700;">
+            {% set avg = (report_data | sum(attribute='percentage') / report_data | length) | round(1) if report_data else 0 %}
+            {{ avg }}%
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% elif selected_classroom %}
+<div class="empty-state">
+  <div class="empty-state-icon">📊</div>
+  <div class="empty-state-title">No attendance data for this period</div>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon">📊</div>
+  <div class="empty-state-title">Select a class and period to generate report</div>
+</div>
+{% endif %}
+
+{% endblock %}

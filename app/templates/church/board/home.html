@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Church Board{% endblock %}
+{% block page_title %}Church Board{% endblock %}
+{% block page_sub %}Board composition · Meetings · Resolutions{% endblock %}
+{% block topbar_actions %}
+<a href="/church/board/quarterly-report" class="btn btn-gold btn-sm">📊 Quarterly Report</a>
+<a href="/church/board/meetings/new" class="btn btn-church btn-sm">+ New Meeting</a>
+{% endblock %}
+{% block content %}
+<div class="domain-head church mb24">
+  <div class="dh-icon">🏛</div>
+  <div>
+    <div class="dh-title">Church Board</div>
+    <div class="dh-sub">{{ board_members|length }} board members · Quarterly meetings · Resolutions tracker</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div>
+    <!-- Board Composition -->
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Board Composition</div>
+        {% if user['role'] in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF','CHURCH_TREASURER') %}
+        <a href="/church/board/compose" class="btn btn-ghost btn-sm">Manage →</a>
+        {% endif %}
+      </div>
+      {% for m in board_members %}
+      <div style="padding:11px 22px;border-bottom:1px solid var(--ink-10);display:flex;align-items:center;gap:12px">
+        <div class="avatar av-sm av-ch">{{ m['first_name'][0] }}{{ m['last_name'][0] }}</div>
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:.84rem">{{ m['first_name'] }} {{ m['last_name'] }}</div>
+          <div style="font-size:.72rem;color:var(--ink-60)">
+            {{ m['position'] }}
+            {% if m['dept_name'] %} · <span style="color:var(--c2)">{{ m['dept_icon'] or '' }} {{ m['dept_name'] }}</span>{% endif %}
+          </div>
+        </div>
+        <span class="badge badge-ch" style="font-size:.58rem">{{ m['member_number'] or '—' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Pending Resolutions -->
+    {% if pending_resolutions %}
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">⏳ Pending Action Items</div>
+        <span class="badge badge-warn">{{ pending_resolutions|length }}</span>
+      </div>
+      {% for r in pending_resolutions %}
+      <div style="padding:12px 22px;border-bottom:1px solid var(--ink-10)">
+        <div style="font-size:.82rem;font-weight:600;color:var(--ink);margin-bottom:3px">{{ r['description'][:80] }}</div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span class="badge badge-warn" style="font-size:.58rem">{{ r['resolution_number'] }}</span>
+          <span style="font-size:.70rem;color:var(--ink-60)">{{ r['meeting_title'][:30] }}</span>
+          {% if r['responsible_name'] %}
+          <span style="font-size:.70rem;color:var(--c2)">→ {{ r['responsible_name'] }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <!-- Recent Meetings -->
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Board Meetings {{ year }}</div>
+        <a href="/church/board/meetings" class="btn btn-ghost btn-sm">All →</a>
+      </div>
+      {% for m in upcoming_meetings %}
+      <a href="/church/board/meetings/{{ m['id'] }}" style="display:block;padding:12px 22px;border-bottom:1px solid var(--ink-10);text-decoration:none;transition:background var(--ease)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex-shrink:0;width:40px;text-align:center">
+            <div style="font-family:var(--f-display);font-size:1.3rem;font-weight:700;color:var(--c1);line-height:1">{{ m['meeting_date'][8:10] }}</div>
+            <div style="font-size:.58rem;text-transform:uppercase;color:var(--ink-60)">{{ ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m['meeting_date'][5:7]|int] }}</div>
+          </div>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:.83rem;color:var(--ink)">{{ m['title'] }}</div>
+            <div style="font-size:.70rem;color:var(--ink-60)">{{ m['meeting_type'] }}{% if m['quarter'] %} · Q{{ m['quarter'] }}{% endif %}</div>
+          </div>
+          <span class="badge {{ 'badge-ok' if m['status']=='Completed' else 'badge-warn' if m['status']=='Planned' else 'badge-mk' }}">{{ m['status'] }}</span>
+        </div>
+      </a>
+      {% else %}
+      <div class="empty" style="padding:24px"><div class="empty-text">No meetings scheduled yet</div></div>
+      {% endfor %}
+      <div style="padding:12px 22px;border-top:1px solid var(--ink-10)">
+        <a href="/church/board/meetings/new" class="btn btn-church btn-sm w-full">+ Schedule Meeting</a>
+      </div>
+    </div>
+
+    <!-- Quick nav to reports -->
+    <div class="card fee-structure-card">
+      <div class="card-header"><div class="card-title">📊 Board Reports</div></div>
+      <div class="card-body">
+        <div class="quick-grid" style="grid-template-columns:1fr 1fr">
+          {% for q, qname in quarters.items() %}
+          <a href="/church/board/quarterly-report?year={{ year }}&quarter={{ q }}" class="quick-action">
+            <span class="qa-icon">📋</span>{{ qname.split('(')[0].strip() }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{% if member %}Edit Member{% else %}Add Member{% endif %}{% endblock %}
+{% block page_title %}{% if member %}Edit Member{% else %}Add New Member{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/members" class="btn btn-ghost btn-sm">← Members</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      {% if member %}Editing: {{ member['full_name'] }}{% else %}New Church Member{% endif %}
+    </span>
+    {% if member %}
+    <span class="badge badge-muted">{{ member['member_number'] }}</span>
+    {% endif %}
+  </div>
+
+  <form method="POST" action="{% if member %}/church/members/{{ member['id'] }}/edit{% else %}/church/members/new{% endif %}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+
+      <!-- Section: Personal Info -->
+      <div class="detail-section-title" style="margin-bottom:14px;">👤 Personal Information</div>
+      <div class="form-grid form-grid-3" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label class="form-label required">First Name</label>
+          <input type="text" name="first_name" class="form-control"
+                 value="{{ member['first_name'] if member else '' }}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Middle Name</label>
+          <input type="text" name="middle_name" class="form-control"
+                 value="{{ member.middle_name if member else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Last Name</label>
+          <input type="text" name="last_name" class="form-control"
+                 value="{{ member['last_name'] if member else '' }}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Gender</label>
+          <select name="gender" class="form-control">
+            <option value="">— Select —</option>
+            <option {% if member and member['gender'] == 'Male' %}selected{% endif %}>Male</option>
+            <option {% if member and member['gender'] == 'Female' %}selected{% endif %}>Female</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date of Birth</label>
+          <input type="date" name="date_of_birth" class="form-control"
+                 value="{{ member.date_of_birth.isoformat() if member and member.date_of_birth else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marital Status</label>
+          <select name="marital_status" class="form-control">
+            {% for ms in marital_statuses %}
+            <option {% if member and member.marital_status.value == ms %}selected{% endif %}>{{ ms }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" name="phone" class="form-control"
+                 value="{{ member['phone'] if member else '' }}" placeholder="07XX XXXXXX" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control"
+                 value="{{ member['email'] if member else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">National ID No.</label>
+          <input type="text" name="id_number" class="form-control"
+                 value="{{ member.id_number if member else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Occupation</label>
+          <input type="text" name="occupation" class="form-control"
+                 value="{{ member['occupation'] if member else '' }}" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Home Address</label>
+        <textarea name="address" class="form-control" rows="2">{{ member['address'] if member else '' }}</textarea>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Section: Church Info -->
+      <div class="detail-section-title" style="margin:14px 0;">⛪ Church Records</div>
+      <div class="form-grid form-grid-3">
+        <div class="form-group">
+          <label class="form-label">Baptism Date</label>
+          <input type="date" name="baptism_date" class="form-control"
+                 value="{{ member.baptism_date.isoformat() if member and member.baptism_date else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Baptism Church</label>
+          <input type="text" name="baptism_church" class="form-control"
+                 value="{{ member.baptism_church if member else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Membership Date</label>
+          <input type="date" name="membership_date" class="form-control"
+                 value="{{ member.membership_date.isoformat() if member and member.membership_date else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Membership Status</label>
+          <select name="membership_status" class="form-control">
+            {% for s in statuses %}
+            <option {% if member and member['membership_status'] == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Previous Church</label>
+          <input type="text" name="previous_church" class="form-control"
+                 value="{{ member.previous_church if member else '' }}" />
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Spiritual Gifts -->
+      <div class="detail-section-title" style="margin:14px 0;">🙏 Ministry & Spiritual Gifts</div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Spiritual Gifts</label>
+          <textarea name="spiritual_gifts" class="form-control" rows="2"
+                    placeholder="e.g. Teaching, Evangelism, Encouragement">{{ member.spiritual_gifts if member else '' }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ministry Interests</label>
+          <textarea name="ministry_interests" class="form-control" rows="2"
+                    placeholder="Which ministries is this person interested in?">{{ member.ministry_interests if member else '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <!-- Emergency Contact -->
+      <div class="detail-section-title" style="margin:14px 0;">🆘 Emergency Contact</div>
+      <div class="form-grid form-grid-3">
+        <div class="form-group">
+          <label class="form-label">Next of Kin</label>
+          <input type="text" name="next_of_kin" class="form-control"
+                 value="{{ member.next_of_kin if member else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Relationship</label>
+          <input type="text" name="next_of_kin_relation" class="form-control"
+                 value="{{ member.next_of_kin_relation if member else '' }}" placeholder="e.g. Spouse, Parent" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="tel" name="next_of_kin_phone" class="form-control"
+                 value="{{ member.next_of_kin_phone if member else '' }}" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea name="notes" class="form-control" rows="2">{{ member.notes if member else '' }}</textarea>
+      </div>
+
+    </div>
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/church/members" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-church">
+        {% if member %}Update Member{% else %}Register Member{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

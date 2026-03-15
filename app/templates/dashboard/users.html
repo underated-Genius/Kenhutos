@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Users & Roles{% endblock %}
+{% block page_title %}Users &amp; Roles{% endblock %}
+{% block page_sub %}System access control · {{ users | length }} accounts{% endblock %}
+
+{% block topbar_actions %}
+<a href="/admin/users/new" class="btn btn-primary">+ New User</a>
+{% endblock %}
+
+{% block content %}
+
+{% if user['role'] == 'SUPER_ADMIN' %}
+<div class="domain-head danger" style="margin-bottom:22px">
+  <div class="dh-icon">👁</div>
+  <div>
+    <div class="dh-title">Who watches the watcher?</div>
+    <div class="dh-sub">Super Admin has full visibility. All admin actions are logged to the audit trail.</div>
+  </div>
+  <a href="/admin/audit" class="btn btn-danger btn-sm" style="margin-left:auto;flex-shrink:0">Audit Log</a>
+</div>
+{% endif %}
+
+<!-- Role reference card -->
+<div class="card-paper mb24" style="padding:18px 22px">
+  <div class="detail-sec-title">Role Permissions Matrix</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+    {% for role_name, desc in [
+      ('SUPER_ADMIN','Overseer — full audit + all access. Cannot be edited by ADMIN.'),
+      ('ADMIN','System admin — user management, both domains'),
+      ('CHURCH_TREASURER','Church finances + view-only school finance reports'),
+      ('CHURCH_STAFF','Members, events, departments (no finance)'),
+      ('SCHOOL_BURSAR','Fee structures, payments, school finance reports'),
+      ('SCHOOL_HEAD','Students, teachers, classes, attendance (no finance posting)'),
+      ('TEACHER','Attendance marking, CBC assessments, student viewing'),
+      ('PARENT','Own child\'s profile + fee structure/balance view'),
+      ('MEMBER','Own church profile, events, church information'),
+    ] %}
+    <div style="padding:10px 12px;border:1px solid var(--ink-10);border-radius:var(--r-xs);background:#fff">
+      <div style="font-size:.60rem;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--ink);margin-bottom:3px">{{ role_name | replace('_',' ') }}</div>
+      <div style="font-size:.70rem;color:var(--ink-60)">{{ desc }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Role</th>
+          <th>Email</th>
+          <th>Last Login</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr {% if not u['is_active'] %}style="opacity:.55"{% endif %}>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              {% set initials = (u['full_name'] or 'US').split() %}
+              {% set av_text = initials[0][0] + (initials[-1][0] if initials|length > 1 else '') %}
+              <div class="avatar av-sm av-dk">{{ av_text }}</div>
+              <div>
+                <div style="font-weight:700;font-size:.84rem">{{ u['full_name'] }}</div>
+                <div style="font-size:.70rem;color:var(--ink-60)">@{{ u['username'] }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            {% set role_badge = {'SUPER_ADMIN':'badge-no','ADMIN':'badge-dark','CHURCH_TREASURER':'badge-go','CHURCH_STAFF':'badge-ch','SCHOOL_BURSAR':'badge-info','SCHOOL_HEAD':'badge-sc','TEACHER':'badge-sc','PARENT':'badge-mk','MEMBER':'badge-mk'} %}
+            <span class="badge {{ role_badge.get(u['role'], 'badge-mk') }}">
+              {{ u['role'] | replace('_',' ') }}
+            </span>
+          </td>
+          <td style="font-size:.78rem;color:var(--ink-60)">{{ u['email'] or '—' }}</td>
+          <td style="font-size:.76rem;color:var(--ink-60)">
+            {% if u['last_login'] %}{{ u['last_login'][:10] }}{% else %}Never{% endif %}
+          </td>
+          <td>
+            <span class="badge {{ 'badge-ok' if u['is_active'] else 'badge-no' }}">
+              {{ 'Active' if u['is_active'] else 'Inactive' }}
+            </span>
+          </td>
+          <td>
+            {% if u['role'] != 'SUPER_ADMIN' or user['role'] == 'SUPER_ADMIN' %}
+            <div style="display:flex;gap:6px">
+              <button onclick="showPwdReset({{ u['id'] }}, '{{ u['full_name'] }}')" class="btn btn-outline btn-sm">Reset PWD</button>
+              {% if user['role'] == 'SUPER_ADMIN' %}
+              <a href="/admin/users/{{ u['id'] }}/permissions" class="btn btn-gold btn-sm">🔐 Permissions</a>
+              {% endif %}
+              <form method="POST" action="/admin/users/{{ u['id'] }}/toggle" style="display:inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-ghost btn-sm" style="color:{{ 'var(--no)' if u['is_active'] else 'var(--ok)' }}">
+                  {{ 'Deactivate' if u['is_active'] else 'Activate' }}
+                </button>
+              </form>
+            </div>
+            {% else %}
+            <span style="font-size:.72rem;color:var(--ink-60)">Protected</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Password Reset Modal -->
+<div id="pwdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:380px;margin:20px">
+    <div class="card-header">
+      <div class="card-title">Reset Password</div>
+      <button onclick="document.getElementById('pwdModal').style.display='none'" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <div class="card-body">
+      <p style="font-size:.82rem;color:var(--ink-60);margin-bottom:16px">Resetting password for: <strong id="pwdUserName"></strong></p>
+      <form method="POST" id="pwdForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-group">
+          <label class="form-label req">New Password</label>
+          <input type="password" name="new_password" class="form-control" placeholder="Min. 8 chars, mixed case + number" required />
+          <div class="form-hint">Minimum 8 characters with uppercase, lowercase, and number</div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button type="submit" class="btn btn-primary">Set Password</button>
+          <button type="button" onclick="document.getElementById('pwdModal').style.display='none'" class="btn btn-ghost">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function showPwdReset(uid, name){
+  document.getElementById('pwdUserName').textContent = name;
+  document.getElementById('pwdForm').action = '/admin/users/'+uid+'/reset-password';
+  document.getElementById('pwdModal').style.display = 'flex';
+}
+</script>
+{% endblock %}

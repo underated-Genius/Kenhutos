@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Board Meetings{% endblock %}
+{% block page_title %}Board Meetings{% endblock %}
+{% block page_sub %}{{ year }} · {{ meetings|length }} meetings scheduled{% endblock %}
+{% block topbar_actions %}
+<a href="/church/board/meetings/new" class="btn btn-church">+ New Meeting</a>
+{% endblock %}
+{% block content %}
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    {% for y in [2025, 2024, 2026] %}
+    <a href="?year={{ y }}" class="btn {% if y==year %}btn-church{% else %}btn-ghost{% endif %} btn-sm">{{ y }}</a>
+    {% endfor %}
+  </form>
+</div>
+{% if meetings %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Meeting</th><th>Type</th><th>Quarter</th><th>Presided By</th><th>Resolutions</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for m in meetings %}
+        <tr>
+          <td style="font-size:.80rem;font-weight:600">{{ m['meeting_date'] | date_ke }}</td>
+          <td style="font-weight:700;font-size:.84rem"><a href="/church/board/meetings/{{ m['id'] }}" style="color:var(--ink);text-decoration:none">{{ m['title'] }}</a></td>
+          <td><span class="badge badge-ch" style="font-size:.60rem">{{ m['meeting_type'] }}</span></td>
+          <td style="font-size:.80rem">{% if m['quarter'] %}Q{{ m['quarter'] }} {{ m['year'] }}{% else %}—{% endif %}</td>
+          <td style="font-size:.78rem;color:var(--ink-60)">{{ m['presided_by_name'] or '—' }}</td>
+          <td><span class="badge badge-mk">{{ m['resolution_count'] }}</span></td>
+          <td><span class="badge {{ 'badge-ok' if m['status']=='Completed' else 'badge-warn' if m['status']=='Planned' else 'badge-no' }}">{{ m['status'] }}</span></td>
+          <td><a href="/church/board/meetings/{{ m['id'] }}" class="table-act">View →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty"><span class="empty-icon">📋</span><div class="empty-title">No meetings for {{ year }}</div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registration Submitted — KenHut OS</title>
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+<div style="min-height:100vh;background:var(--surface);display:flex;align-items:center;justify-content:center;padding:24px">
+  <div style="text-align:center;max-width:480px">
+    <div style="width:80px;height:80px;background:linear-gradient(135deg,var(--s2),var(--s1));border-radius:50%;margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-size:2.2rem;box-shadow:0 8px 30px var(--s-glow)">✓</div>
+    <div style="font-family:var(--f-display);font-size:2rem;font-weight:700;color:var(--ink);margin-bottom:8px">Request Submitted!</div>
+    <div style="font-size:.90rem;color:var(--ink-60);margin-bottom:24px;line-height:1.7">
+      Thank you, <strong>{{ name }}</strong>. Your registration request has been received.<br>
+      A church official will review it and contact you within 1–2 business days.
+    </div>
+    <div class="card-paper" style="padding:18px 22px;text-align:left;margin-bottom:24px">
+      <div style="font-size:.72rem;color:var(--ink-60);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Your Reference Number</div>
+      <div style="font-family:var(--f-mono);font-size:1rem;color:var(--ink);font-weight:700">{{ token[:8].upper() }}</div>
+      <div style="font-size:.70rem;color:var(--ink-60);margin-top:4px">Keep this for your records</div>
+    </div>
+    <a href="/auth/login" class="btn btn-church">← Back to Sign In</a>
+    <div style="margin-top:20px;font-size:.72rem;color:var(--ink-60)">
+      ⛪ Kenhut SDA Church · Kasarani, Nairobi · pastor@kenhut.church
+    </div>
+  </div>
+</div>
+</body>
+</html>

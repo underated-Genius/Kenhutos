@@ -1,0 +1,3 @@
+# KenHut OS — Python Dependencies
+# Only Flask is required; Werkzeug, Jinja2, itsdangerous come with it.
+flask>=3.0.0

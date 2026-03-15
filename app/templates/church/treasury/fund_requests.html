@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Fund Requests{% endblock %}
+{% block page_title %}Fund Requests{% endblock %}
+{% block page_sub %}{{ year }} · Department funding requests{% endblock %}
+{% block topbar_actions %}
+<a href="/church/treasury/requests/new" class="btn btn-church">+ New Request</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-icon go">📥</div><div><div class="stat-val sm">{{ total_requested | kes }}</div><div class="stat-lbl">Total Requested</div></div></div>
+  <div class="stat-card"><div class="stat-icon gr">✅</div><div><div class="stat-val sm text-ok">{{ total_approved | kes }}</div><div class="stat-lbl">Total Approved</div></div></div>
+</div>
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    {% for s in statuses %}
+    <a href="?year={{ year }}&status={{ s }}" class="btn {% if status_filter==s %}btn-church{% else %}btn-ghost{% endif %} btn-sm">{{ s }}</a>
+    {% endfor %}
+    <select name="year" class="form-control" onchange="this.form.submit()">{% for y in [2025,2024] %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+  </form>
+</div>
+{% if requests %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Request #</th><th>Department</th><th>Purpose</th><th class="tr">Requested</th><th class="tr">Approved</th><th>Urgency</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td class="ff-mono" style="font-size:.74rem;color:var(--ink-60)">{{ r['request_number'] }}</td>
+          <td style="font-weight:600;font-size:.82rem">{{ r['dept_icon'] or '' }} {{ r['dept_name'] }}</td>
+          <td style="font-size:.80rem;max-width:180px">{{ r['purpose'][:50] }}</td>
+          <td class="tr ff-mono" style="font-weight:700">{{ r['amount_requested'] | kes }}</td>
+          <td class="tr ff-mono" style="color:var(--ok)">{% if r['amount_approved'] %}{{ r['amount_approved'] | kes }}{% else %}—{% endif %}</td>
+          <td><span class="badge {{ 'badge-no' if r['urgency']=='Emergency' else 'badge-warn' if r['urgency']=='Urgent' else 'badge-mk' }}">{{ r['urgency'] }}</span></td>
+          <td><span class="badge {{ 'badge-ok' if r['status'] in ('Approved','Disbursed') else 'badge-warn' if r['status']=='Pending' else 'badge-info' if r['status']=='Under Review' else 'badge-no' }}">{{ r['status'] }}</span></td>
+          <td>
+            {% if r['status'] == 'Pending' and user['role'] in ('SUPER_ADMIN','CHURCH_TREASURER') %}
+            <button onclick="showApprove({{ r['id'] }}, {{ r['amount_requested'] }})" class="btn btn-gold btn-sm">Review</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty"><span class="empty-icon">📨</span><div class="empty-title">No {{ status_filter.lower() }} requests</div></div>
+{% endif %}
+
+<div id="approveModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:20px">
+    <div class="card-header"><div class="card-title">Review Fund Request</div><button onclick="document.getElementById('approveModal').style.display='none'" class="btn btn-ghost btn-sm">✕</button></div>
+    <div class="card-body">
+      <div class="form-group"><label class="form-label">Amount to Approve (KES)</label><input type="number" id="approveAmt" class="form-control" min="0" step="100" /></div>
+      <div class="form-group"><label class="form-label">Review Notes</label><textarea id="approveNotes" class="form-control" rows="2"></textarea></div>
+      <div style="display:flex;gap:10px">
+        <form id="approveForm" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="action" value="approve" /><input type="hidden" name="amount_approved" id="approveAmtField" /><input type="hidden" name="notes" id="approveNotesField" /><button type="submit" class="btn btn-school">✓ Approve</button></form>
+        <form id="rejectForm" method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}" /><input type="hidden" name="action" value="reject" /><input type="hidden" name="notes" id="rejectNotesField" /><button type="submit" class="btn btn-danger">✗ Reject</button></form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function showApprove(rid, amt){
+  document.getElementById('approveAmt').value = amt;
+  const url = '/church/treasury/requests/'+rid+'/approve';
+  document.getElementById('approveForm').action = url;
+  document.getElementById('rejectForm').action = url;
+  document.getElementById('approveModal').style.display = 'flex';
+  document.getElementById('approveAmt').addEventListener('input',function(){ document.getElementById('approveAmtField').value=this.value; });
+  document.getElementById('approveAmtField').value = amt;
+  document.getElementById('approveNotes').addEventListener('input',function(){ document.getElementById('approveNotesField').value=document.getElementById('rejectNotesField').value=this.value; });
+}
+</script>
+{% endblock %}

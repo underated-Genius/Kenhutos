@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Record Offering{% endblock %}
+{% block page_title %}Record Offering{% endblock %}
+{% block page_sub %}Church Treasury · {{ today }}{% endblock %}
+{% block content %}
+<div class="domain-head treasury mb24">
+  <div class="dh-icon">💰</div>
+  <div><div class="dh-title">Record Offering / Tithe</div><div class="dh-sub">Recorded by Church Treasurer — receipt auto-generated</div></div>
+</div>
+<div class="sidebar-layout">
+  <div class="card">
+    <div class="card-header"><div class="card-title">Donation Details</div></div>
+    <div class="card-body">
+      {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+      <form method="POST" action="/church/donations/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label req">Offering Type</label>
+            <select name="donation_type" class="form-control" required>
+              {% for t in donation_types %}<option value="{{ t }}" {{ 'selected' if request.form.get('donation_type')==t }}>{{ t }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label req">Amount (KES)</label>
+            <input type="number" name="amount" class="form-control" min="1" step="50" placeholder="0.00" value="{{ request.form.get('amount','') }}" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Member (leave blank for anonymous)</label>
+          <select name="member_id" class="form-control">
+            <option value="">— Anonymous Offering —</option>
+            {% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if request.form.get('member_id')==m['id']|string }}>{{ m['first_name'] }} {{ m['last_name'] }} ({{ m['member_number'] }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label class="form-label req">Payment Method</label>
+            <select name="payment_method" class="form-control" id="payMethod" required>
+              {% for p in payment_methods %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group" id="refGroup" style="display:none">
+            <label class="form-label">M-Pesa / Reference No.</label>
+            <input type="text" name="reference_number" class="form-control ff-mono" placeholder="QGK1234567" value="{{ request.form.get('reference_number','') }}" />
+          </div>
+          <div class="form-group">
+            <label class="form-label req">Date</label>
+            <input type="date" name="donation_date" class="form-control" value="{{ today }}" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes (optional)</label>
+          <input type="text" name="notes" class="form-control" placeholder="Any notes…" />
+        </div>
+        <div style="display:flex;gap:10px;margin-top:8px">
+          <button type="submit" class="btn btn-gold">Record Offering</button>
+          <a href="/church/donations/" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- Side info -->
+  <div>
+    <div class="card-paper" style="padding:18px">
+      <div class="detail-sec-title">Offering Types</div>
+      {% for t in donation_types %}
+      <div style="padding:6px 0;border-bottom:1px solid var(--ink-10);font-size:.80rem">{{ t }}</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+<script>
+const pm = document.getElementById('payMethod');
+const rg = document.getElementById('refGroup');
+pm.addEventListener('change',()=>{ rg.style.display = pm.value==='M-Pesa'?'':'none'; });
+if(pm.value==='M-Pesa') rg.style.display='';
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_sub %}{{ total }} enrolled · Kenhut School CBC {{ year }}{% endblock %}
+
+{% block topbar_actions %}
+{% if user['role'] in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD') %}
+<a href="/school/students/new" class="btn btn-school">+ Enroll Student</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-head school mb24">
+  <div class="dh-icon">🏫</div>
+  <div>
+    <div class="dh-title">Student Registry</div>
+    <div class="dh-sub">{{ total }} enrolled · CBC curriculum PP1 – JSS</div>
+  </div>
+</div>
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" name="search" value="{{ search }}" placeholder="Name, admission no, guardian…" />
+    </div>
+    <select name="grade" class="form-control" onchange="this.form.submit()">
+      <option value="">All Grades</option>
+      {% for g in ['PP1','PP2','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','JSS 1'] %}
+      <option value="{{ g }}" {{ 'selected' if grade==g }}>{{ g }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-school btn-sm">Search</button>
+    {% if search or grade %}<a href="/school/students/" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+
+{% if students %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Admission No.</th>
+          <th>Grade</th>
+          <th>Guardian</th>
+          <th>Church</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar av-sm av-sc">{{ s['first_name'][0] }}{{ s['last_name'][0] }}</div>
+              <div>
+                <a href="/school/students/{{ s['id'] }}" style="font-weight:700;font-size:.84rem;color:var(--ink);text-decoration:none">
+                  {{ s['first_name'] }} {{ s['last_name'] }}
+                </a>
+                <div style="font-size:.68rem;color:var(--ink-60)">{{ s['gender'] or '' }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="ff-mono" style="font-size:.78rem;color:var(--ink-60)">{{ s['admission_number'] }}</td>
+          <td><span class="badge badge-sc">{{ s['current_grade'] }}</span></td>
+          <td style="font-size:.80rem;color:var(--ink-60)">{{ s['guardian_name'] or '—' }}</td>
+          <td>
+            {% if s['is_church_member'] %}
+            <span class="badge badge-ch" title="Church member family">⛪</span>
+            {% else %}<span style="color:var(--ink-60)">—</span>{% endif %}
+          </td>
+          <td><a href="/school/students/{{ s['id'] }}" class="table-act">View →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="card-footer">
+    <div class="pagination">
+      <a href="?page={{ page-1 }}&search={{ search }}&grade={{ grade }}" class="page-link {{ 'disabled' if page==1 }}">‹</a>
+      {% for p in range(1, total_pages+1) %}
+        {% if p == page %}<span class="page-link active">{{ p }}</span>
+        {% elif p <= 2 or p >= total_pages-1 or (p >= page-2 and p <= page+2) %}<a href="?page={{ p }}&search={{ search }}&grade={{ grade }}" class="page-link">{{ p }}</a>
+        {% elif p == 3 or p == total_pages-2 %}<span class="page-link disabled" style="border:none;box-shadow:none">…</span>{% endif %}
+      {% endfor %}
+      <a href="?page={{ page+1 }}&search={{ search }}&grade={{ grade }}" class="page-link {{ 'disabled' if page==total_pages }}">›</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <span class="empty-icon">🎒</span>
+  <div class="empty-title">No students found</div>
+  <div class="empty-text">{% if search %}No results for "{{ search }}"{% else %}No students enrolled yet{% endif %}</div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Offerings & Tithes{% endblock %}
+{% block page_title %}Offerings &amp; Tithes{% endblock %}
+{% block page_sub %}Church Treasury · Term {{ year }}{% endblock %}
+
+{% block topbar_actions %}
+{% if user['role'] in ('SUPER_ADMIN','CHURCH_TREASURER') %}
+<a href="/church/donations/new" class="btn btn-gold">+ Record Offering</a>
+<a href="/church/donations/report" class="btn btn-ghost btn-sm">📊 Report</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-head treasury mb24">
+  <div class="dh-icon">🏦</div>
+  <div>
+    <div class="dh-title">Church Treasury</div>
+    <div class="dh-sub">Recorded by Church Treasurer · {{ total }} transactions</div>
+  </div>
+  <div style="margin-left:auto;text-align:right;flex-shrink:0">
+    <div class="amount">{{ total_amount | kes }}</div>
+    <div style="font-size:.65rem;color:var(--ink-60);margin-top:2px">Total shown</div>
+  </div>
+</div>
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" name="search" value="{{ search }}" placeholder="Member name, receipt no…" />
+    </div>
+    <select name="type" class="form-control" onchange="this.form.submit()">
+      <option value="">All Types</option>
+      {% for t in ['Tithe','Combined Budget Offering','Local Church Budget','Sabbath School Offering','Building Fund','Evangelism Fund'] %}
+      <option value="{{ t }}" {{ 'selected' if request.args.get('type')==t }}>{{ t }}</option>
+      {% endfor %}
+    </select>
+    <select name="month" class="form-control" onchange="this.form.submit()">
+      {% for m,n in [(0,'All Months'),(1,'January'),(2,'February'),(3,'March'),(4,'April'),(5,'May'),(6,'June'),(7,'July'),(8,'August'),(9,'September'),(10,'October'),(11,'November'),(12,'December')] %}
+      <option value="{{ m }}" {{ 'selected' if month==m }}>{{ n }}</option>
+      {% endfor %}
+    </select>
+    <select name="year" class="form-control" onchange="this.form.submit()">
+      {% for y in [2025,2024,2023] %}
+      <option value="{{ y }}" {{ 'selected' if year==y }}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-gold btn-sm">Filter</button>
+  </form>
+</div>
+
+{% if donations %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Receipt</th>
+          <th>Offering Type</th>
+          <th>Member</th>
+          <th>Date</th>
+          <th>Method</th>
+          <th class="tr">Amount</th>
+          <th>Recorded By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in donations %}
+        <tr>
+          <td class="ff-mono" style="font-size:.74rem;color:var(--ink-60)">{{ d['receipt_number'] }}</td>
+          <td>
+            {% set type_badges = {'Tithe':'badge-go','Combined Budget Offering':'badge-ch','Building Fund':'badge-info','Sabbath School Offering':'badge-sc'} %}
+            <span class="badge {{ type_badges.get(d['donation_type'], 'badge-mk') }}" style="font-size:.60rem">
+              {{ d['donation_type'] }}
+            </span>
+          </td>
+          <td style="font-size:.82rem">
+            {% if d['member_name'] %}
+              <a href="/church/members/{{ d['member_id'] }}" style="color:var(--c1);text-decoration:none;font-weight:600">{{ d['member_name'] }}</a>
+            {% else %}<span style="color:var(--ink-60)">Anonymous</span>{% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--ink-60)">{{ d['donation_date'] | date_ke }}</td>
+          <td>
+            <span class="badge {{ 'badge-sc' if d['payment_method']=='M-Pesa' else 'badge-mk' }}">
+              {{ d['payment_method'] }}
+            </span>
+          </td>
+          <td class="tr ff-mono" style="font-weight:700;color:var(--ok)">{{ d['amount'] | kes }}</td>
+          <td style="font-size:.74rem;color:var(--ink-60)">{{ d['recorder_name'] or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="card-footer">
+    <div class="pagination">
+      <a href="?page={{ page-1 }}&month={{ month }}&year={{ year }}" class="page-link {{ 'disabled' if page==1 }}">‹</a>
+      {% for p in range(1, total_pages+1) %}
+        {% if p == page %}<span class="page-link active">{{ p }}</span>
+        {% elif p <= 2 or p >= total_pages-1 or (p >= page-2 and p <= page+2) %}<a href="?page={{ p }}&month={{ month }}&year={{ year }}" class="page-link">{{ p }}</a>
+        {% elif p == 3 or p == total_pages-2 %}<span class="page-link disabled" style="border:none;box-shadow:none">…</span>{% endif %}
+      {% endfor %}
+      <a href="?page={{ page+1 }}&month={{ month }}&year={{ year }}" class="page-link {{ 'disabled' if page==total_pages }}">›</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <span class="empty-icon">💰</span>
+  <div class="empty-title">No offerings found</div>
+  <div class="empty-text">No donation records match the selected filters.</div>
+</div>
+{% endif %}
+{% endblock %}

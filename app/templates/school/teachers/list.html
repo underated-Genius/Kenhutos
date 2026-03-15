@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Teachers{% endblock %}
+{% block page_title %}Teaching Staff{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ settings.SCHOOL_NAME }}</p>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/teachers/new" class="btn btn-school">+ Add Teacher</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-header school" style="margin-bottom:20px;">
+  <span class="domain-icon">👩‍🏫</span>
+  <div>
+    <div class="domain-title">Teaching Staff</div>
+    <div class="domain-sub">{{ teachers | length }} active teacher(s)</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+  {% for teacher in teachers %}
+  <a href="/school/teachers/{{ teacher.id }}" style="text-decoration:none;">
+    <div class="card" style="transition:box-shadow 0.2s,transform 0.2s;cursor:pointer;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='';this.style.transform=''">
+      <div style="padding:20px;">
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px;">
+          <div class="avatar avatar-primary avatar-lg">
+            {{ teacher.first_name[0] }}{{ teacher.last_name[0] }}
+          </div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:700;color:var(--text);">
+              {{ teacher.full_name }}
+            </div>
+            <div style="font-size:0.72rem;color:var(--text-muted);">{{ teacher['employee_number'] }}</div>
+          </div>
+        </div>
+        <div style="display:grid;gap:5px;font-size:0.78rem;color:var(--text-secondary);">
+          {% if teacher.specialization %}
+          <div>📚 {{ teacher.specialization }}</div>
+          {% endif %}
+          {% if teacher.qualification %}
+          <div>🎓 {{ teacher.qualification }}</div>
+          {% endif %}
+          {% if teacher.phone %}
+          <div>📞 {{ teacher.phone }}</div>
+          {% endif %}
+          {% if teacher.tsc_number %}
+          <div>🔢 TSC: {{ teacher.tsc_number }}</div>
+          {% endif %}
+        </div>
+        <div style="margin-top:10px;">
+          {% if teacher.class_assignments %}
+          {% for cls in teacher.class_assignments[:2] %}
+          <span class="badge badge-school" style="margin:2px;">{{ cls.name }}</span>
+          {% endfor %}
+          {% else %}
+          <span class="badge badge-muted">No class assigned</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty-state" style="grid-column:1/-1;">
+    <div class="empty-state-icon">👩‍🏫</div>
+    <div class="empty-state-title">No teachers added yet</div>
+    <a href="/school/teachers/new" class="btn btn-school" style="margin-top:12px;">+ Add Teacher</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

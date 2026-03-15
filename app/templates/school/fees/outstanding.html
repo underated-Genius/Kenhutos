@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Outstanding Fees{% endblock %}
+{% block page_title %}Outstanding Balances{% endblock %}
+{% block page_sub %}Term {{ term }}, {{ year }} · {{ results | length }} students with balance{% endblock %}
+{% block topbar_actions %}
+<a href="/school/fees/" class="btn btn-ghost btn-sm">All Payments</a>
+<a href="/school/fees/structure" class="btn btn-ghost btn-sm">Fee Structure</a>
+{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-icon re">⚠</div>
+    <div><div class="stat-val">{{ results | length }}</div><div class="stat-lbl">Students with Balance</div></div>
+  </div>
+  <div class="stat-card"><div class="stat-icon re">💰</div>
+    <div><div class="stat-val sm text-no">{{ results | sum(attribute='total_balance') | kes }}</div><div class="stat-lbl">Total Outstanding</div></div>
+  </div>
+</div>
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <select name="term" class="form-control" onchange="this.form.submit()">{% for t in [1,2,3] %}<option value="{{ t }}" {{ 'selected' if t==term }}>Term {{ t }}</option>{% endfor %}</select>
+    <select name="year" class="form-control" onchange="this.form.submit()">{% for y in [2025,2024] %}<option value="{{ y }}" {{ 'selected' if y==year }}>{{ y }}</option>{% endfor %}</select>
+  </form>
+</div>
+{% if results %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Admission No.</th><th>Grade</th><th>Guardian</th><th class="tr">Outstanding</th><th></th></tr></thead>
+      <tbody>
+        {% for row in results %}
+        <tr>
+          <td><div style="display:flex;align-items:center;gap:10px">
+            <div class="avatar av-sm av-sc">{{ row['first_name'][0] }}{{ row['last_name'][0] }}</div>
+            <a href="/school/students/{{ row['id'] }}" style="font-weight:700;color:var(--ink);text-decoration:none">{{ row['first_name'] }} {{ row['last_name'] }}</a>
+          </div></td>
+          <td class="ff-mono" style="font-size:.78rem;color:var(--ink-60)">{{ row['admission_number'] }}</td>
+          <td><span class="badge badge-sc">{{ row['current_grade'] }}</span></td>
+          <td style="font-size:.80rem">{{ row['guardian_name'] or '—' }}<br><span style="font-size:.72rem;color:var(--ink-60)">{{ row['guardian_phone'] or '' }}</span></td>
+          <td class="tr"><span style="font-family:var(--f-mono);font-weight:800;color:var(--no)">{{ row['total_balance'] | kes }}</span></td>
+          <td><a href="/school/fees/new?student_id={{ row['id'] }}" class="btn btn-school btn-sm">Pay →</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty"><span class="empty-icon">✅</span><div class="empty-title">No outstanding balances</div><div class="empty-text">All fees for Term {{ term }}, {{ year }} are fully paid.</div></div>
+{% endif %}
+{% endblock %}

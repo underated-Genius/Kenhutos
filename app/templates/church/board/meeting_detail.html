@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ meeting['title'] }}{% endblock %}
+{% block page_title %}{{ meeting['title'] }}{% endblock %}
+{% block page_sub %}{{ meeting['meeting_type'] }} · {{ meeting['meeting_date'] | date_ke }} · {{ meeting['venue'] or 'TBA' }}{% endblock %}
+{% block topbar_actions %}
+{% if can_manage %}<a href="/church/board/quarterly-report?year={{ meeting['year'] }}&quarter={{ meeting['quarter'] or 1 }}" class="btn btn-gold btn-sm">📊 Q{{ meeting['quarter'] or '' }} Report</a>{% endif %}
+{% endblock %}
+{% block content %}
+
+<div class="two-col">
+  <!-- LEFT: Meeting info + minutes + resolutions -->
+  <div>
+    <!-- Meeting header card -->
+    <div class="card-paper mb24" style="padding:22px">
+      <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+        <div style="flex:1">
+          <div class="detail-sec-title">Meeting Details</div>
+          <div class="detail-grid">
+            <div><div class="detail-lbl">Date</div><div class="detail-val">{{ meeting['meeting_date'] | date_ke }}</div></div>
+            <div><div class="detail-lbl">Type</div><div class="detail-val">{{ meeting['meeting_type'] }}</div></div>
+            <div><div class="detail-lbl">Quarter</div><div class="detail-val">{% if meeting['quarter'] %}Q{{ meeting['quarter'] }} {{ meeting['year'] }}{% else %}—{% endif %}</div></div>
+            <div><div class="detail-lbl">Venue</div><div class="detail-val">{{ meeting['venue'] or '—' }}</div></div>
+            <div><div class="detail-lbl">Presided By</div><div class="detail-val">{{ meeting['presided_by_name'] or '—' }}</div></div>
+            <div><div class="detail-lbl">Quorum</div><div class="detail-val">{{ '✓ Present' if meeting['quorum_present'] else '—' }}</div></div>
+          </div>
+        </div>
+        <span class="badge {{ 'badge-ok' if meeting['status']=='Completed' else 'badge-warn' if meeting['status']=='Planned' else 'badge-no' }}" style="font-size:.70rem">{{ meeting['status'] }}</span>
+      </div>
+      {% if meeting['agenda'] %}
+      <div style="margin-top:16px">
+        <div class="detail-lbl">Agenda</div>
+        <pre style="font-family:var(--f-body);font-size:.82rem;color:var(--ink-60);white-space:pre-wrap;margin-top:6px">{{ meeting['agenda'] }}</pre>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Minutes -->
+    {% if can_manage %}
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Meeting Minutes</div></div>
+      <div class="card-body">
+        <form method="POST" action="/church/board/meetings/{{ meeting['id'] }}/minutes">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="form-group">
+            <textarea name="minutes" class="form-control" rows="6" placeholder="Record meeting minutes here…">{{ meeting['minutes'] or '' }}</textarea>
+          </div>
+          <div class="form-row form-row-2">
+            <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control"><option {{ 'selected' if meeting['status']=='Planned' }}>Planned</option><option {{ 'selected' if meeting['status']=='Completed' }}>Completed</option></select></div>
+            <div class="form-group" style="display:flex;align-items:flex-end"><label style="display:flex;gap:8px;cursor:pointer;font-size:.84rem"><input type="checkbox" name="quorum_present" {{ 'checked' if meeting['quorum_present'] }} /> Quorum was present</label></div>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Minutes</button>
+        </form>
+      </div>
+    </div>
+    {% elif meeting['minutes'] %}
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Meeting Minutes</div></div>
+      <div class="card-body"><pre style="font-family:var(--f-body);font-size:.83rem;line-height:1.7;white-space:pre-wrap;color:var(--ink)">{{ meeting['minutes'] }}</pre></div>
+    </div>
+    {% endif %}
+
+    <!-- Resolutions -->
+    <div class="card mb24">
+      <div class="card-header">
+        <div class="card-title">Board Resolutions</div>
+        <span class="badge badge-ch">{{ resolutions|length }}</span>
+      </div>
+      {% for r in resolutions %}
+      <div style="padding:14px 22px;border-bottom:1px solid var(--ink-10)">
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span class="badge {{ 'badge-ok' if r['status']=='Passed' else 'badge-no' if r['status']=='Failed' else 'badge-warn' }}" style="flex-shrink:0;margin-top:2px">{{ r['status'] }}</span>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:.84rem;color:var(--ink);margin-bottom:4px">{{ r['description'] }}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:.72rem;color:var(--ink-60)">
+              <span class="ff-mono" style="color:var(--c2)">{{ r['resolution_number'] }}</span>
+              {% if r['proposed_by'] %}<span>Proposed: {{ r['proposed_by'] }}</span>{% endif %}
+              {% if r['seconded_by'] %}<span>Seconded: {{ r['seconded_by'] }}</span>{% endif %}
+            </div>
+            {% if r['action_required'] %}
+            <div style="margin-top:6px;padding:8px 12px;background:var(--warn-bg);border-radius:var(--r-xs);font-size:.78rem;color:var(--warn)">
+              ⚡ Action: {{ r['action_required'] }}
+              {% if r['responsible_name'] %} → <strong>{{ r['responsible_name'] }}</strong>{% endif %}
+              {% if r['due_date'] %} · Due: {{ r['due_date'] | date_ke }}{% endif %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      {% if can_manage %}
+      <div style="padding:16px 22px">
+        <details>
+          <summary style="cursor:pointer;font-size:.82rem;font-weight:600;color:var(--c2);margin-bottom:12px">+ Add Resolution</summary>
+          <form method="POST" action="/church/board/meetings/{{ meeting['id'] }}/resolution">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="form-group"><label class="form-label req">Resolution Description</label><textarea name="description" class="form-control" rows="2" required></textarea></div>
+            <div class="form-row form-row-2">
+              <div class="form-group"><label class="form-label">Proposed By</label><input type="text" name="proposed_by" class="form-control" /></div>
+              <div class="form-group"><label class="form-label">Seconded By</label><input type="text" name="seconded_by" class="form-control" /></div>
+            </div>
+            <div class="form-row form-row-2">
+              <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control"><option>Passed</option><option>Failed</option><option>Tabled</option><option>Deferred</option></select></div>
+            </div>
+            <div class="form-group"><label class="form-label">Action Required</label><input type="text" name="action_required" class="form-control" placeholder="What needs to happen?" /></div>
+            <button type="submit" class="btn btn-church btn-sm">Add Resolution</button>
+          </form>
+        </details>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT: Quarterly Report Preview -->
+  <div>
+    {% if quarterly_report %}
+    <div class="card treasury-card mb24">
+      <div class="card-header">
+        <div class="card-title">📊 Q{{ quarterly_report.quarter }} Financial Summary</div>
+      </div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+          <div style="text-align:center;padding:12px;background:var(--ok-bg);border-radius:var(--r-xs)">
+            <div style="font-family:var(--f-mono);font-size:.80rem;font-weight:700;color:var(--ok)">{{ quarterly_report.total_income | kes }}</div>
+            <div style="font-size:.60rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Income</div>
+          </div>
+          <div style="text-align:center;padding:12px;background:var(--no-bg);border-radius:var(--r-xs)">
+            <div style="font-family:var(--f-mono);font-size:.80rem;font-weight:700;color:var(--no)">{{ (quarterly_report.total_disbursed + quarterly_report.total_remitted) | kes }}</div>
+            <div style="font-size:.60rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.06em;margin-top:3px">Outflows</div>
+          </div>
+        </div>
+        <div style="padding:10px 14px;background:{% if quarterly_report.net_balance >= 0 %}var(--ok-bg){% else %}var(--no-bg){% endif %};border-radius:var(--r-xs);text-align:center">
+          <div style="font-size:.65rem;color:var(--ink-60);text-transform:uppercase;letter-spacing:.06em">Net Balance</div>
+          <div class="amount {% if quarterly_report.net_balance < 0 %}negative{% endif %}" style="font-size:1.3rem">{{ quarterly_report.net_balance | kes }}</div>
+        </div>
+        <div style="margin-top:14px">
+          <div class="detail-lbl" style="margin-bottom:6px">Remitted to SDA Hierarchy</div>
+          <div style="font-family:var(--f-mono);font-size:.80rem;color:var(--t1);font-weight:700">{{ quarterly_report.total_remitted | kes }}</div>
+        </div>
+      </div>
+      <div class="card-footer"><a href="/church/board/quarterly-report?year={{ meeting['year'] }}&quarter={{ meeting['quarter'] or 1 }}" class="btn btn-gold btn-sm w-full">Full Quarterly Report →</a></div>
+    </div>
+    {% endif %}
+
+    <div class="card-paper" style="padding:16px 22px">
+      <div class="detail-sec-title">Quick Links</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <a href="/church/treasury/requests" class="btn btn-ghost btn-sm">📨 Fund Requests</a>
+        <a href="/church/treasury/remittances" class="btn btn-ghost btn-sm">↗ SDA Remittances</a>
+        <a href="/church/development/" class="btn btn-ghost btn-sm">🏗 Dev Projects</a>
+        <a href="/church/board/meetings" class="btn btn-ghost btn-sm">← All Meetings</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

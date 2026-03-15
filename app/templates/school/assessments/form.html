@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}New Assessment{% endblock %}
+{% block page_title %}Record CBC Assessment{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/assessments" class="btn btn-ghost btn-sm">← Assessments</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:800px;">
+  <div class="card-header">
+    <span class="card-title">📝 CBC Competency Assessment</span>
+  </div>
+
+  <form method="POST" action="/school/assessments/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+      <div class="detail-section-title" style="margin-bottom:14px;">🎒 Student & Context</div>
+      <div class="form-grid form-grid-3">
+        <div class="form-group" style="grid-column:span 2;">
+          <label class="form-label required">Student</label>
+          <select name="student_id" class="form-control" required>
+            <option value="">— Select Student —</option>
+            {% for s in students %}
+            <option value="{{ s.id }}" {% if selected_student and selected_student.id == s.id %}selected{% endif %}>
+              {{ s.full_name }} — {{ s['current_grade'] }} ({{ s['admission_number'] }})
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Class</label>
+          <select name="classroom_id" class="form-control" required>
+            <option value="">— Select Class —</option>
+            {% for cls in classrooms %}
+            <option value="{{ cls.id }}" {% if selected_classroom and selected_classroom.id == cls.id %}selected{% endif %}>
+              {{ cls.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Academic Year</label>
+          <select name="academic_year" class="form-control">
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Term</label>
+          <select name="term" class="form-control">
+            <option value="1">Term 1</option>
+            <option value="2">Term 2</option>
+            <option value="3">Term 3</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assessment Date</label>
+          <input type="date" name="assessment_date" class="form-control" value="{{ today }}" />
+        </div>
+      </div>
+
+      <div class="separator"></div>
+      <div class="detail-section-title" style="margin:14px 0;">📚 Learning Area</div>
+      <div class="form-grid form-grid-3">
+        <div class="form-group">
+          <label class="form-label required">Learning Area</label>
+          <select name="learning_area_id" class="form-control" required>
+            <option value="">— Select —</option>
+            {% for la in learning_areas %}
+            <option value="{{ la.id }}">{{ la.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Strand</label>
+          <input type="text" name="strand" class="form-control"
+                 placeholder="e.g. Reading, Number Work" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sub-Strand</label>
+          <input type="text" name="sub_strand" class="form-control"
+                 placeholder="Specific sub-topic" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Assessment Type</label>
+          <select name="assessment_type" class="form-control">
+            <option value="">— Select —</option>
+            {% for at in assessment_types %}
+            <option>{{ at }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+      <div class="detail-section-title" style="margin:14px 0;">⭐ CBC Performance Level</div>
+
+      <!-- Visual Performance Level Picker -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;">
+        {% for level, label, color, bg in [
+          ('EE','Exceeds Expectation','#1A7A4A','#E8F8EF'),
+          ('ME','Meets Expectation','#1A6CAE','#EBF4FB'),
+          ('AE','Approaches Expectation','#B56B0A','#FEF5E4'),
+          ('BE','Below Expectation','#C0392B','#FDEDEC')
+        ] %}
+        <label style="cursor:pointer;">
+          <input type="radio" name="performance_level" value="{{ level }}"
+                 style="display:none;" class="perf-radio" />
+          <div class="perf-option" data-level="{{ level }}"
+               style="background:{{ bg }};border:2px solid {{ color }}33;border-radius:var(--radius);
+                      padding:12px;text-align:center;transition:all 0.15s;cursor:pointer;"
+               onclick="selectPerf(this, '{{ level }}', '{{ color }}')">
+            <div style="font-size:1.5rem;font-weight:800;color:{{ color }};font-family:var(--font-display);">{{ level }}</div>
+            <div style="font-size:0.68rem;color:{{ color }};font-weight:600;margin-top:2px;line-height:1.3;">{{ label }}</div>
+          </div>
+        </label>
+        {% endfor %}
+      </div>
+
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Score (if numerical)</label>
+          <input type="number" name="score" class="form-control" step="0.1" min="0" placeholder="e.g. 75" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Maximum Score</label>
+          <input type="number" name="max_score" class="form-control" step="0.1" min="0" placeholder="e.g. 100" />
+        </div>
+      </div>
+
+      <div class="separator"></div>
+      <div class="detail-section-title" style="margin:14px 0;">✍️ Teacher Observations (CBC Core Requirement)</div>
+
+      <div class="form-group">
+        <label class="form-label">Teacher Observation</label>
+        <textarea name="teacher_observation" class="form-control" rows="3"
+                  placeholder="Describe what you observed about the learner's competency in this area…"></textarea>
+        <div class="form-hint">CBC requires specific, evidence-based observations about learner performance</div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Areas of Strength</label>
+          <textarea name="areas_of_strength" class="form-control" rows="2"
+                    placeholder="What is the learner doing well?"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Areas for Improvement</label>
+          <textarea name="areas_for_improvement" class="form-control" rows="2"
+                    placeholder="What needs further development?"></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teacher's Comment</label>
+        <textarea name="teacher_comment" class="form-control" rows="2"
+                  placeholder="Overall comment for the learner's report…"></textarea>
+      </div>
+    </div>
+
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/school/assessments" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-school">Save Assessment</button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function selectPerf(el, level, color) {
+  // Deselect all
+  document.querySelectorAll('.perf-option').forEach(function(opt) {
+    opt.style.boxShadow = '';
+    opt.style.transform = '';
+  });
+  // Select this
+  el.style.boxShadow = '0 0 0 3px ' + color;
+  el.style.transform = 'scale(1.02)';
+  // Set hidden radio value
+  document.querySelector('input[value="' + level + '"]').checked = true;
+}
+</script>
+{% endblock %}

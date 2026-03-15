@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Class Assessment Report{% endblock %}
+{% block page_title %}Class Assessment Report{% endblock %}
+
+{% block topbar_actions %}
+  <button onclick="window.print()" class="btn btn-outline btn-sm">🖨️ Print</button>
+  <a href="/school/assessments" class="btn btn-ghost btn-sm">← Assessments</a>
+{% endblock %}
+
+{% block content %}
+
+{% if classroom %}
+<div class="domain-header school" style="margin-bottom:20px;">
+  <span class="domain-icon">📊</span>
+  <div>
+    <div class="domain-title">{{ classroom.name }} — CBC Assessment Report</div>
+    <div class="domain-sub">Term {{ term }} · {{ year }} · {{ settings.SCHOOL_NAME }}</div>
+  </div>
+  <div style="margin-left:auto;text-align:right;">
+    <div style="font-size:0.72rem;color:var(--school);text-transform:uppercase;letter-spacing:0.06em;">Class Teacher</div>
+    <div style="font-size:0.9rem;font-weight:600;color:var(--text);">
+      {{ classroom.class_teacher.full_name if classroom.class_teacher else '—' }}
+    </div>
+  </div>
+</div>
+
+<!-- Performance Summary -->
+{% if level_counts %}
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+  {% for level, label, color, bg in [
+    ('EE','Exceeds Expectation','#1A7A4A','#E8F8EF'),
+    ('ME','Meets Expectation','#1A6CAE','#EBF4FB'),
+    ('AE','Approaches Expectation','#B56B0A','#FEF5E4'),
+    ('BE','Below Expectation','#C0392B','#FDEDEC')
+  ] %}
+  <div style="background:{{ bg }};border-radius:var(--radius);padding:16px;border:1px solid {{ color }}33;text-align:center;">
+    <div style="font-size:2rem;font-weight:800;color:{{ color }};font-family:var(--font-display);">
+      {{ level_counts.get(level, 0) }}
+    </div>
+    <div style="font-size:0.72rem;color:{{ color }};font-weight:600;margin-top:2px;">{{ level }}</div>
+    <div style="font-size:0.65rem;color:{{ color }};opacity:0.8;">{{ label }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Student Assessment Table -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Student Competency Overview ({{ students | length }} students)</span>
+  </div>
+  <div class="table-wrapper" style="border:none;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Student</th>
+          <th>Assessments</th>
+          <th>EE</th>
+          <th>ME</th>
+          <th>AE</th>
+          <th>BE</th>
+          <th>Latest Observation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in students %}
+        {% set assessments = student_assessments.get(student.id, []) %}
+        {% set ee_count = assessments | selectattr('performance_level') | selectattr('performance_level.value', 'equalto', 'EE') | list | length %}
+        {% set me_count = assessments | selectattr('performance_level') | selectattr('performance_level.value', 'equalto', 'ME') | list | length %}
+        {% set ae_count = assessments | selectattr('performance_level') | selectattr('performance_level.value', 'equalto', 'AE') | list | length %}
+        {% set be_count = assessments | selectattr('performance_level') | selectattr('performance_level.value', 'equalto', 'BE') | list | length %}
+        <tr>
+          <td style="font-size:0.75rem;color:var(--text-muted);">{{ loop.index }}</td>
+          <td>
+            <a href="/school/students/{{ student.id }}" style="color:var(--primary);font-weight:500;text-decoration:none;font-size:0.84rem;">
+              {{ student.full_name }}
+            </a>
+            <div style="font-size:0.7rem;color:var(--text-muted);">{{ student['admission_number'] }}</div>
+          </td>
+          <td style="text-align:center;font-size:0.84rem;font-weight:600;">{{ assessments | length }}</td>
+          <td style="text-align:center;">
+            {% if ee_count > 0 %}<span class="badge" style="background:#E8F8EF;color:#1A7A4A;">{{ ee_count }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="text-align:center;">
+            {% if me_count > 0 %}<span class="badge" style="background:#EBF4FB;color:#1A6CAE;">{{ me_count }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="text-align:center;">
+            {% if ae_count > 0 %}<span class="badge" style="background:#FEF5E4;color:#B56B0A;">{{ ae_count }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="text-align:center;">
+            {% if be_count > 0 %}<span class="badge" style="background:#FDEDEC;color:#C0392B;">{{ be_count }}</span>{% else %}—{% endif %}
+          </td>
+          <td style="font-size:0.75rem;color:var(--text-secondary);max-width:180px;">
+            {% if assessments %}
+            {% set latest = assessments[-1] %}
+            {{ (latest.teacher_observation or latest.teacher_comment or '—')[:70] }}{% if (latest.teacher_observation or '')|length > 70 %}…{% endif %}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="empty-state">
+  <div class="empty-state-icon">📊</div>
+  <div class="empty-state-title">Select a class to generate report</div>
+  <a href="/school/assessments" class="btn btn-school" style="margin-top:12px;">← Back to Assessments</a>
+</div>
+{% endif %}
+
+{% endblock %}

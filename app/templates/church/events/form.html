@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}New Event{% endblock %}
+{% block page_title %}{% if event %}Edit Event{% else %}Schedule New Event{% endif %}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/events" class="btn btn-ghost btn-sm">← Events</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px;">
+  <div class="card-header">
+    <span class="card-title">📅 Event Details</span>
+  </div>
+  <form method="POST" action="/church/events/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label required">Event Title</label>
+        <input type="text" name="title" class="form-control"
+               value="{{ event.title if event else '' }}" required
+               placeholder="e.g. Sabbath Morning Worship Service" />
+      </div>
+
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label required">Event Type</label>
+          <select name="event_type" class="form-control" required>
+            {% for t in event_types %}
+            <option value="{{ t }}" {% if event and event['event_type'] == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Start Date & Time</label>
+          <input type="datetime-local" name="start_date" class="form-control"
+                 value="{{ today }}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date & Time</label>
+          <input type="datetime-local" name="end_date" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Venue</label>
+          <input type="text" name="venue" class="form-control"
+                 value="{{ event.venue if event else '' }}"
+                 placeholder="e.g. Kenhut SDA Church Sanctuary" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Preacher / Speaker</label>
+          <input type="text" name="preacher" class="form-control"
+                 value="{{ event.preacher if event else '' }}"
+                 placeholder="e.g. Pastor David Kamau" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Organizer</label>
+          <input type="text" name="organizer" class="form-control"
+                 value="{{ event.organizer if event else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Theme</label>
+          <input type="text" name="theme" class="form-control"
+                 value="{{ event.theme if event else '' }}"
+                 placeholder="e.g. Walking in Faith" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Scripture Reference</label>
+          <input type="text" name="scripture" class="form-control"
+                 value="{{ event.scripture if event else '' }}"
+                 placeholder="e.g. John 3:16" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Expected Attendance</label>
+          <input type="number" name="expected_attendance" class="form-control"
+                 value="{{ event.expected_attendance if event else '' }}" min="0" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Description / Notes</label>
+        <textarea name="notes" class="form-control" rows="3"
+                  placeholder="Program details, guest speakers, special instructions…">{{ event.notes if event else '' }}</textarea>
+      </div>
+    </div>
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/church/events" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-church">Save Event</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

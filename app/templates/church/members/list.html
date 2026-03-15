@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Church Members{% endblock %}
+{% block page_title %}Church Members{% endblock %}
+{% block page_sub %}{{ total }} registered members · Kenhut SDA Church{% endblock %}
+
+{% block topbar_actions %}
+{% if user['role'] in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF') %}
+<a href="/church/members/new" class="btn btn-church">+ Add Member</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-head church">
+  <div class="dh-icon">⛪</div>
+  <div>
+    <div class="dh-title">Member Registry</div>
+    <div class="dh-sub">{{ active_count }} active · {{ total }} total registered</div>
+  </div>
+</div>
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" name="search" value="{{ search }}" placeholder="Search name, phone, member no…" />
+    </div>
+    <select name="status" class="form-control" onchange="this.form.submit()">
+      <option value="">All Status</option>
+      {% for s in ['Active','Inactive','Transferred In','Transferred Out','Deceased'] %}
+      <option value="{{ s }}" {{ 'selected' if status==s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select name="gender" class="form-control" onchange="this.form.submit()">
+      <option value="">All Gender</option>
+      <option value="Male" {{ 'selected' if request.args.get('gender')=='Male' }}>Male</option>
+      <option value="Female" {{ 'selected' if request.args.get('gender')=='Female' }}>Female</option>
+    </select>
+    <button type="submit" class="btn btn-church btn-sm">Search</button>
+    {% if search or status %}<a href="/church/members/" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+
+{% if members %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Member No.</th>
+          <th>Phone</th>
+          <th>Departments</th>
+          <th>Baptism</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              {% set parts = m['first_name'].split() + m['last_name'].split() %}
+              <div class="avatar av-sm av-ch">{{ m['first_name'][0] }}{{ m['last_name'][0] }}</div>
+              <div>
+                <a href="/church/members/{{ m['id'] }}" style="font-weight:700;font-size:.84rem;color:var(--ink);text-decoration:none">
+                  {{ m['first_name'] }} {{ m['last_name'] }}
+                </a>
+                <div style="font-size:.68rem;color:var(--ink-60)">{{ m['gender'] or '' }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="ff-mono" style="font-size:.78rem;color:var(--ink-60)">{{ m['member_number'] or '—' }}</td>
+          <td style="font-size:.80rem">{{ m['phone'] or '—' }}</td>
+          <td style="font-size:.75rem;color:var(--ink-60);max-width:160px">
+            {% if m['dept_names'] %}
+              {% for d in m['dept_names'].split(',')[:2] %}
+              <span class="badge badge-ch" style="margin:1px">{{ d.strip() }}</span>
+              {% endfor %}
+              {% if m['dept_names'].split(',')|length > 2 %}
+              <span style="color:var(--ink-60)">+{{ m['dept_names'].split(',')|length - 2 }}</span>
+              {% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:.78rem;color:var(--ink-60)">
+            {% if m['baptism_date'] %}{{ m['baptism_date'] | date_ke }}{% else %}—{% endif %}
+          </td>
+          <td>
+            <span class="badge {{ 'badge-ok' if m['membership_status']=='Active' else 'badge-warn' if m['membership_status'] in ('Transferred In','Transferred Out') else 'badge-no' }}">
+              {{ m['membership_status'] or 'Unknown' }}
+            </span>
+          </td>
+          <td>
+            <a href="/church/members/{{ m['id'] }}" class="table-act">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="card-footer">
+    <div class="pagination">
+      <a href="?page={{ page-1 }}&search={{ search }}&status={{ status }}" class="page-link {{ 'disabled' if page==1 }}">‹</a>
+      {% for p in range(1, total_pages+1) %}
+        {% if p == page %}<span class="page-link active">{{ p }}</span>
+        {% elif p <= 2 or p >= total_pages-1 or (p >= page-2 and p <= page+2) %}<a href="?page={{ p }}&search={{ search }}&status={{ status }}" class="page-link">{{ p }}</a>
+        {% elif p == 3 or p == total_pages-2 %}<span class="page-link disabled" style="border:none;box-shadow:none">…</span>
+        {% endif %}
+      {% endfor %}
+      <a href="?page={{ page+1 }}&search={{ search }}&status={{ status }}" class="page-link {{ 'disabled' if page==total_pages }}">›</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <span class="empty-icon">👥</span>
+  <div class="empty-title">No members found</div>
+  <div class="empty-text">{% if search %}No results for "{{ search }}"{% else %}No members registered yet{% endif %}</div>
+</div>
+{% endif %}
+{% endblock %}

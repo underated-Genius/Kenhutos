@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+{% block title %}{{ dept.name }}{% endblock %}
+{% block page_title %}{{ dept.name }}{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ settings.CHURCH_NAME }} · Department</p>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/departments" class="btn btn-ghost btn-sm">← Departments</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="sidebar-col">
+  <!-- Main -->
+  <div>
+    <!-- Dept Header -->
+    <div class="card" style="margin-bottom:20px;">
+      <div style="padding:24px;background:linear-gradient(135deg,var(--church-pale),var(--surface));border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div style="font-size:2.5rem;width:64px;height:64px;display:flex;align-items:center;justify-content:center;
+                      background:var(--church-pale);border-radius:var(--radius);border:2px solid rgba(108,46,10,0.15);">
+            {{ dept.icon or '🏛️' }}
+          </div>
+          <div>
+            <h2 style="font-family:var(--font-display);font-size:1.6rem;font-weight:700;color:var(--text);">{{ dept.name }}</h2>
+            {% if dept.code %}<div style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.08em;">{{ dept.code }}</div>{% endif %}
+            {% if dept.description %}<p style="color:var(--text-secondary);font-size:0.84rem;margin-top:6px;">{{ dept.description }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="detail-grid">
+          <div class="detail-item">
+            <div class="detail-label">Meeting Schedule</div>
+            <div class="detail-value">{{ dept.meeting_schedule or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Meeting Venue</div>
+            <div class="detail-value">{{ dept.meeting_venue or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Total Members</div>
+            <div class="detail-value" style="color:var(--church);font-weight:700;">{{ memberships | length }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Members -->
+    <div class="card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <span class="card-title">👥 Members ({{ memberships | length }})</span>
+      </div>
+      {% if memberships %}
+      <div class="table-wrapper" style="border:none;">
+        <table class="table">
+          <thead>
+            <tr><th>Member</th><th>Role</th><th>Phone</th><th>Since</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for dm in memberships %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="avatar avatar-church" style="width:30px;height:30px;font-size:0.65rem;">
+                    {{ dm['member_name'].split()[0][0] if dm['member_name'] else '?' }}{{ dm['member_name'].split()[-1][0] if dm['member_name'] and dm['member_name'].split()|length > 1 else '' }}
+                  </div>
+                  <a href="/church/members/{{ dm['member_id'] }}" style="color:var(--primary);font-weight:500;text-decoration:none;font-size:0.84rem;">
+                    {{ dm['member_name'] }}
+                  </a>
+                </div>
+              </td>
+              <td>
+                {% if dm.role.value == 'Director' %}
+                <span class="badge badge-church">Director</span>
+                {% elif dm.role.value == 'Assistant Director' %}
+                <span class="badge badge-primary">Asst. Dir.</span>
+                {% elif dm.role.value in ['Secretary', 'Treasurer'] %}
+                <span class="badge badge-accent">{{ dm.role.value }}</span>
+                {% else %}
+                <span class="badge badge-muted">{{ dm.role.value }}</span>
+                {% endif %}
+              </td>
+              <td style="font-size:0.78rem;color:var(--text-muted);">{{ dm['member_phone'] or '—' }}</td>
+              <td style="font-size:0.75rem;color:var(--text-muted);">{{ dm.joined_date | date_ke }}</td>
+              <td><a href="/church/members/{{ dm['member_id'] }}" class="table-action">View</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-icon">👥</div>
+        <div class="empty-state-title">No members assigned</div>
+        <div class="empty-state-text">Assign members from their profile page.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Activities -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📋 Activities</span>
+        <button onclick="document.getElementById('actModal').style.display='flex'" class="btn btn-ghost btn-sm">+ Add</button>
+      </div>
+      {% if activities %}
+      <div>
+        {% for act in activities %}
+        <div style="padding:14px 20px;border-bottom:1px solid var(--border-light);">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+            <div>
+              <div style="font-weight:600;font-size:0.86rem;">{{ act.title }}</div>
+              <div style="font-size:0.74rem;color:var(--text-muted);margin-top:3px;">
+                📅 {{ act.date | date_ke }}
+                {% if act.venue %} · 📍 {{ act.venue }}{% endif %}
+                {% if act.budget %} · Budget: {{ act.budget | kes }}{% endif %}
+              </div>
+              {% if act.description %}
+              <div style="font-size:0.78rem;color:var(--text-secondary);margin-top:4px;">{{ act.description }}</div>
+              {% endif %}
+              {% if act.report %}
+              <div style="margin-top:6px;background:var(--success-pale);border-radius:var(--radius-sm);padding:6px 10px;font-size:0.75rem;color:var(--success);">
+                📝 {{ act.report[:100] }}{% if act.report|length > 100 %}…{% endif %}
+              </div>
+              {% endif %}
+            </div>
+            <span class="badge {% if act.status == 'Completed' %}badge-success{% elif act.status == 'Planned' %}badge-primary{% else %}badge-muted{% endif %}">
+              {{ act.status }}
+            </span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-icon">📋</div>
+        <div class="empty-state-title">No activities recorded</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Department Info</span></div>
+      <div class="card-body">
+        <div style="font-size:0.82rem;color:var(--text-secondary);">
+          <p>To add members to this department, open the member's profile and use the <strong>Assign to Department</strong> button.</p>
+        </div>
+        <div class="separator"></div>
+        <a href="/church/members" class="btn btn-outline btn-sm w-full" style="justify-content:center;">View All Members</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Modal -->
+<div id="actModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card" style="width:480px;max-width:90vw;">
+    <div class="card-header">
+      <span class="card-title">Record Department Activity</span>
+      <button onclick="document.getElementById('actModal').style.display='none'" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <form method="POST" action="/church/departments/{{ dept.id }}/activity">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label required">Activity Title</label>
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Monthly Meeting" />
+        </div>
+        <div class="form-grid form-grid-2">
+          <div class="form-group">
+            <label class="form-label required">Date</label>
+            <input type="date" name="date_str" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time</label>
+            <input type="time" name="time" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Venue</label>
+            <input type="text" name="venue" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Budget (KES)</label>
+            <input type="number" name="budget" class="form-control" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control">
+              <option>Planned</option>
+              <option>Completed</option>
+              <option>Cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Report / Minutes</label>
+          <textarea name="report" class="form-control" rows="2" placeholder="Summary of what happened…"></textarea>
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="document.getElementById('actModal').style.display='none'" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-church">Save Activity</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

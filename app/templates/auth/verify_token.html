@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enter Verification Code — KenHut OS</title>
+  <link rel="stylesheet" href="/static/css/main.css" />
+</head>
+<body>
+<div class="login-page">
+  <div class="login-visual">
+    <div class="lv-bg"></div><div class="lv-orb1"></div><div class="lv-orb2"></div>
+    <div class="lv-brand">
+      <div class="lv-emblem" style="background:linear-gradient(135deg,var(--t3),var(--t2))">🔢</div>
+      <div class="lv-name">2FA Verification</div>
+      <div class="lv-tag">Enter the 6-digit code to verify your identity</div>
+    </div>
+  </div>
+  <div class="login-form-side">
+    <div class="lf-wrap">
+      <div class="lf-greeting">Enter your code</div>
+      <div class="lf-sub">A verification code was generated for <strong>{{ identifier }}</strong>.</div>
+
+      {% if otp_display %}
+      <div class="alert alert-warn" style="font-size:1rem;text-align:center;margin-bottom:20px">
+        <div>
+          <div style="font-size:.70rem;color:var(--ink-60);margin-bottom:4px">Your verification code:</div>
+          <div style="font-family:var(--f-mono);font-size:2rem;font-weight:800;letter-spacing:.3em;color:var(--ink)">
+            {{ otp_display }}
+          </div>
+          <div style="font-size:.65rem;color:var(--ink-60);margin-top:4px">Valid for 15 minutes · Do not share</div>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+
+      <form method="POST" action="/auth/verify-token">
+        <div class="form-group">
+          <label class="form-label req">6-Digit Verification Code</label>
+          <input type="text" name="otp" class="form-control ff-mono"
+                 style="font-size:1.5rem;text-align:center;letter-spacing:.3em"
+                 maxlength="6" placeholder="000000" autofocus required
+                 inputmode="numeric" pattern="[0-9]{6}" />
+        </div>
+        <button type="submit" class="btn btn-primary w-full">Verify Code →</button>
+      </form>
+      <div class="sep"></div>
+      <div style="text-align:center">
+        <a href="/auth/forgot-password" style="font-size:.80rem;color:var(--c2)">Request new code</a>
+        &nbsp;·&nbsp;
+        <a href="/auth/login" style="font-size:.80rem;color:var(--c2)">Back to Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

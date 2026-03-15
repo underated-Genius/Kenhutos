@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/students/{{ student.id }}/edit" class="btn btn-outline btn-sm">Edit</a>
+  <a href="/school/fees/new?student_id={{ student.id }}" class="btn btn-school btn-sm">+ Record Fee</a>
+  <a href="/school/assessments/new?student_id={{ student.id }}" class="btn btn-outline btn-sm">+ Assessment</a>
+  <a href="/school/students" class="btn btn-ghost btn-sm">← Students</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="card" style="margin-bottom:20px;">
+  <div class="profile-header" style="background:linear-gradient(135deg,var(--school-pale),var(--surface));">
+    <div class="avatar avatar-school avatar-xl" style="font-size:1.6rem;">
+      {{ student.first_name[0] }}{{ student.last_name[0] }}
+    </div>
+    <div class="profile-info">
+      <h2 class="profile-name">{{ student.full_name }}</h2>
+      <div class="profile-meta">
+        <span class="profile-meta-item">🔢 {{ student['admission_number'] }}</span>
+        {% if student.age %}<span class="profile-meta-item">🎂 Age {{ student.age }}</span>{% endif %}
+        {% if student.gender %}<span class="profile-meta-item">{{ student.gender }}</span>{% endif %}
+        <span class="profile-meta-item">📅 Admitted {{ student.admission_date | date_ke }}</span>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+        {% if student['current_grade'] in ['PP1', 'PP2'] %}
+        <span class="badge badge-school">{{ student['current_grade'] }}</span>
+        {% elif 'JSS' in student['current_grade'] %}
+        <span class="badge badge-primary">{{ student['current_grade'] }}</span>
+        {% else %}
+        <span class="badge badge-info">{{ student['current_grade'] }}</span>
+        {% endif %}
+        {% if student.is_church_member %}
+        <span class="badge badge-church">⛪ Church Member</span>
+        {% endif %}
+        <span class="badge badge-success">✓ Active</span>
+      </div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;">Fee Balance</div>
+      <div style="font-family:var(--font-display);font-size:1.5rem;font-weight:700;
+                  color:{% if total_balance > 0 %}var(--danger){% else %}var(--success){% endif %};">
+        {{ total_balance | kes }}
+      </div>
+      <div style="font-size:0.72rem;color:var(--text-muted);">Total paid: {{ total_paid | kes }}</div>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div class="two-col">
+      <div>
+        <div class="detail-section">
+          <div class="detail-section-title">👤 Personal Information</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Date of Birth</div>
+              <div class="detail-value">{{ student.date_of_birth | date_ke }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Birth Certificate</div>
+              <div class="detail-value">{{ student.birth_certificate_no or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">NEMIS No.</div>
+              <div class="detail-value">{{ student.nemis_no or '—' }}</div>
+            </div>
+            {% if student.blood_group %}
+            <div class="detail-item">
+              <div class="detail-label">Blood Group</div>
+              <div class="detail-value">{{ student.blood_group }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <div class="detail-section-title">👨‍👩‍👧 Parent / Guardian</div>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <div class="detail-label">Name</div>
+              <div class="detail-value">
+                {{ student.guardian_name or (student.parent.full_name if student.parent else '—') }}
+              </div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Relationship</div>
+              <div class="detail-value">{{ student.guardian_relation or '—' }}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Phone</div>
+              <div class="detail-value">{{ student.guardian_phone or '—' }}</div>
+            </div>
+          </div>
+        </div>
+
+        {% if student.medical_conditions %}
+        <div class="detail-section">
+          <div class="detail-section-title">🏥 Medical Notes</div>
+          <div style="background:var(--warning-pale);border-left:3px solid var(--warning);padding:10px 14px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;font-size:0.83rem;">
+            {{ student.medical_conditions }}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Recent Attendance -->
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header">
+            <span class="card-title">✅ Recent Attendance</span>
+            <a href="/school/attendance" class="btn btn-ghost btn-sm">Mark</a>
+          </div>
+          {% if recent_attendance %}
+          <div>
+            {% for att in recent_attendance %}
+            <div style="padding:8px 16px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:0.78rem;color:var(--text-secondary);">{{ att.date | date_ke }}</span>
+              {% if att['status'] == 'Present' %}
+              <span class="badge badge-success">Present</span>
+              {% elif att['status'] == 'Absent' %}
+              <span class="badge badge-danger">Absent</span>
+              {% elif att['status'] == 'Late' %}
+              <span class="badge badge-warning">Late</span>
+              {% else %}
+              <span class="badge badge-muted">{{ att['status'] }}</span>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="empty-state" style="padding:20px;">
+            <div class="empty-state-text">No attendance records yet</div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Fee Payments -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <span class="card-title">🧾 Fee Payments</span>
+    <a href="/school/fees/new?student_id={{ student.id }}" class="btn btn-school btn-sm">+ Record Payment</a>
+  </div>
+  {% if fee_payments %}
+  <div class="table-wrapper" style="border:none;">
+    <table class="table">
+      <thead>
+        <tr><th>Receipt</th><th>Term</th><th>Fee Type</th><th>Due</th><th>Paid</th><th>Balance</th><th>Status</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for fp in fee_payments %}
+        <tr>
+          <td><span style="font-family:monospace;font-size:0.75rem;color:var(--text-muted);">{{ fp['receipt_number'] }}</span></td>
+          <td style="font-size:0.8rem;">Term {{ fp.term }} / {{ fp.academic_year }}</td>
+          <td style="font-size:0.82rem;">{{ fp.fee_type }}</td>
+          <td style="font-size:0.82rem;">{{ fp.amount_due | kes }}</td>
+          <td style="font-size:0.82rem;color:var(--success);font-weight:600;">{{ fp.amount_paid | kes }}</td>
+          <td style="font-size:0.82rem;font-weight:600;color:{% if fp.balance > 0 %}var(--danger){% else %}var(--success){% endif %};">
+            {% if fp.balance > 0 %}{{ fp.balance | kes }}{% else %}—{% endif %}
+          </td>
+          <td>
+            {% if fp['status'] == 'Paid' %}<span class="badge badge-success">Paid</span>
+            {% elif fp['status'] == 'Partial' %}<span class="badge badge-warning">Partial</span>
+            {% else %}<span class="badge badge-danger">Unpaid</span>{% endif %}
+          </td>
+          <td style="font-size:0.78rem;color:var(--text-muted);">{{ fp.payment_date | date_ke }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--surface-2);">
+          <td colspan="3" style="font-weight:700;font-size:0.85rem;">Totals</td>
+          <td style="font-weight:700;">{{ fee_payments | sum(attribute='amount_due') | kes }}</td>
+          <td style="font-weight:700;color:var(--success);">{{ total_paid | kes }}</td>
+          <td style="font-weight:700;color:{% if total_balance > 0 %}var(--danger){% else %}var(--success){% endif %};">
+            {% if total_balance > 0 %}{{ total_balance | kes }}{% else %}Cleared{% endif %}
+          </td>
+          <td colspan="2"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:32px;">
+    <div class="empty-state-icon">🧾</div>
+    <div class="empty-state-title">No fee records</div>
+    <a href="/school/fees/new?student_id={{ student.id }}" class="btn btn-school btn-sm" style="margin-top:10px;">+ Record First Payment</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- CBC Assessments -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📝 CBC Assessments</span>
+    <a href="/school/assessments/new?student_id={{ student.id }}" class="btn btn-school btn-sm">+ Add Assessment</a>
+  </div>
+  {% if recent_assessments %}
+  <div class="table-wrapper" style="border:none;">
+    <table class="table">
+      <thead>
+        <tr><th>Learning Area</th><th>Type</th><th>Date</th><th>Performance</th><th>Score</th><th>Teacher Observation</th></tr>
+      </thead>
+      <tbody>
+        {% for a in recent_assessments %}
+        <tr>
+          <td style="font-size:0.83rem;font-weight:500;">{{ a.learning_area.name }}</td>
+          <td><span class="badge badge-muted">{{ a.assessment_type or '—' }}</span></td>
+          <td style="font-size:0.78rem;color:var(--text-muted);">{{ a.assessment_date | date_ke }}</td>
+          <td>
+            {% if a.performance_level %}
+            {% set pl = a['performance_level'] %}
+            <span class="badge perf-{{ pl | lower }}">{{ pl }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:0.82rem;">
+            {% if a.score is not none %}{{ a.score }}/{{ a.max_score or 100 }}{% else %}—{% endif %}
+          </td>
+          <td style="font-size:0.78rem;color:var(--text-secondary);max-width:200px;">
+            {{ (a.teacher_observation or a.teacher_comment or '—')[:80] }}{% if (a.teacher_observation or '')|length > 80 %}…{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state" style="padding:32px;">
+    <div class="empty-state-icon">📝</div>
+    <div class="empty-state-title">No CBC assessments recorded</div>
+    <a href="/school/assessments/new?student_id={{ student.id }}" class="btn btn-school btn-sm" style="margin-top:10px;">+ Add Assessment</a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

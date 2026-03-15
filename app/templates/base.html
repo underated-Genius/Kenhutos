@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>{% block title %}{% endblock %} — KenHut OS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="/static/css/main.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+<div class="app-shell">
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="/" class="sidebar-logo">
+      <div class="logo-mark">⛪</div>
+      <div class="logo-text">
+        <div class="title">KenHut OS</div>
+        <div class="sub">Kasarani · Nairobi</div>
+      </div>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav">
+    {% set role = user['role'] if user else '' %}
+
+    <div class="nav-group">
+      <div class="nav-group-label">Overview</div>
+      <a href="/" class="nav-link {% if active_page=='dashboard' %}active{% endif %}">
+        <span class="nav-icon">⊡</span> Dashboard<span class="nav-dot"></span>
+      </a>
+    </div>
+
+    {# ── CHURCH ── #}
+    {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_TREASURER','CHURCH_BOARD_MEMBER','CHURCH_STAFF','MEMBER','DEVELOPMENT_OFFICER') %}
+    <div class="nav-group">
+      <div class="nav-group-label">⛪ Church</div>
+      {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_STAFF','CHURCH_TREASURER','CHURCH_BOARD_MEMBER') %}
+      <a href="/church/members/" class="nav-link {% if active_page=='church_members' %}active{% endif %}"><span class="nav-icon">👥</span> Members<span class="nav-dot"></span></a>
+      <a href="/church/departments/" class="nav-link {% if active_page=='church_departments' %}active{% endif %}"><span class="nav-icon">🏛</span> Departments<span class="nav-dot"></span></a>
+      <a href="/church/events/" class="nav-link {% if active_page=='church_events' %}active{% endif %}"><span class="nav-icon">📅</span> Events<span class="nav-dot"></span></a>
+      <a href="/church/board/" class="nav-link {% if active_page=='church_board' %}active{% endif %}"><span class="nav-icon">🏛</span> Church Board<span class="nav-dot"></span></a>
+      <a href="/church/board/quarterly-report" class="nav-link {% if active_page=='quarterly_report' %}active{% endif %}"><span class="nav-icon">📊</span> Quarterly Reports<span class="nav-dot"></span></a>
+      {% endif %}
+      {% if role == 'MEMBER' %}
+      <a href="/church/events/" class="nav-link {% if active_page=='church_events' %}active{% endif %}"><span class="nav-icon">📅</span> Events<span class="nav-dot"></span></a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── TREASURY ── #}
+    {% if role in ('SUPER_ADMIN','CHURCH_TREASURER','ADMIN') %}
+    <div class="nav-group">
+      <div class="nav-group-label">🏦 Treasury</div>
+      <a href="/church/donations/" class="nav-link {% if active_page=='church_donations' %}active{% endif %}"><span class="nav-icon">💰</span> Offerings &amp; Tithes<span class="nav-dot"></span></a>
+      <a href="/church/treasury/" class="nav-link {% if active_page=='treasury' %}active{% endif %}"><span class="nav-icon">📋</span> Treasury Dashboard<span class="nav-dot"></span></a>
+      <a href="/church/treasury/requests" class="nav-link {% if active_page=='fund_requests' %}active{% endif %}"><span class="nav-icon">📨</span> Fund Requests<span class="nav-dot"></span></a>
+      <a href="/church/treasury/disbursements" class="nav-link {% if active_page=='disbursements' %}active{% endif %}"><span class="nav-icon">💸</span> Disbursements<span class="nav-dot"></span></a>
+      <a href="/church/treasury/remittances" class="nav-link {% if active_page=='remittances' %}active{% endif %}"><span class="nav-icon">↗</span> SDA Remittances<span class="nav-dot"></span></a>
+      <a href="/church/donations/report" class="nav-link {% if active_page=='church_report' %}active{% endif %}"><span class="nav-icon">📈</span> Finance Report<span class="nav-dot"></span></a>
+    </div>
+    {% endif %}
+
+    {# Church treasurer cross-domain school view #}
+    {% if role == 'CHURCH_TREASURER' %}
+    <div class="nav-group">
+      <div class="nav-group-label">📊 School Finance (View)</div>
+      <a href="/treasurer/school-report" class="nav-link {% if active_page=='treasurer_school' %}active{% endif %}"><span class="nav-icon">🔍</span> School Report<span class="nav-dot"></span></a>
+    </div>
+    {% endif %}
+
+    {# ── DEVELOPMENT ── #}
+    {% if role in ('SUPER_ADMIN','ADMIN','CHURCH_TREASURER','DEVELOPMENT_OFFICER','CHURCH_BOARD_MEMBER','CHURCH_STAFF') %}
+    <div class="nav-group">
+      <div class="nav-group-label">🏗 Development</div>
+      <a href="/church/development/" class="nav-link {% if active_page=='development' %}active{% endif %}"><span class="nav-icon">🏗</span> Projects<span class="nav-dot"></span></a>
+    </div>
+    {% endif %}
+
+    {# ── SCHOOL ── #}
+    {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_BURSAR','SCHOOL_HEAD','TEACHER','PARENT') %}
+    <div class="nav-group">
+      <div class="nav-group-label">🏫 School</div>
+      {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD','TEACHER','SCHOOL_BURSAR') %}
+      <a href="/school/students/" class="nav-link {% if active_page=='school_students' %}active{% endif %}"><span class="nav-icon">🎒</span> Students<span class="nav-dot"></span></a>
+      <a href="/school/classes" class="nav-link {% if active_page=='school_classes' %}active{% endif %}"><span class="nav-icon">🏫</span> Classes<span class="nav-dot"></span></a>
+      {% endif %}
+      {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD','TEACHER') %}
+      <a href="/school/attendance/" class="nav-link {% if active_page=='school_attendance' %}active{% endif %}"><span class="nav-icon">✅</span> Attendance<span class="nav-dot"></span></a>
+      <a href="/school/assessments/" class="nav-link {% if active_page=='school_assessments' %}active{% endif %}"><span class="nav-icon">📝</span> CBC Assessments<span class="nav-dot"></span></a>
+      {% endif %}
+      {% if role in ('SUPER_ADMIN','SCHOOL_BURSAR') %}
+      <a href="/school/fees/structure" class="nav-link {% if active_page=='fee_structure' %}active{% endif %}"><span class="nav-icon">📋</span> Fee Structure<span class="nav-dot"></span></a>
+      <a href="/school/fees/" class="nav-link {% if active_page=='school_fees' %}active{% endif %}"><span class="nav-icon">💳</span> Fee Payments<span class="nav-dot"></span></a>
+      <a href="/school/fees/outstanding" class="nav-link {% if active_page=='fees_outstanding' %}active{% endif %}"><span class="nav-icon">⚠</span> Outstanding<span class="nav-dot"></span></a>
+      {% endif %}
+      {% if role == 'PARENT' %}
+      <a href="/school/fees/structure" class="nav-link {% if active_page=='fee_structure' %}active{% endif %}"><span class="nav-icon">📋</span> Fee Structure<span class="nav-dot"></span></a>
+      {% endif %}
+      {% if role in ('SUPER_ADMIN','ADMIN','SCHOOL_HEAD') %}
+      <a href="/school/teachers" class="nav-link {% if active_page=='school_teachers' %}active{% endif %}"><span class="nav-icon">👩‍🏫</span> Teachers<span class="nav-dot"></span></a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── ADMIN ── #}
+    {% if role in ('SUPER_ADMIN','ADMIN') %}
+    <div class="nav-group">
+      <div class="nav-group-label">⚙ System</div>
+      <a href="/admin/users" class="nav-link {% if active_page=='admin_users' %}active{% endif %}"><span class="nav-icon">👤</span> Users &amp; Roles<span class="nav-dot"></span></a>
+      <a href="/admin/registrations" class="nav-link {% if active_page=='registrations' %}active{% endif %}"><span class="nav-icon">📥</span> Signup Requests<span class="nav-dot"></span></a>
+      {% if role == 'SUPER_ADMIN' %}
+      <a href="/admin/audit" class="nav-link {% if active_page=='audit_log' %}active{% endif %}"><span class="nav-icon">🔎</span> Audit Log<span class="nav-dot"></span></a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">{{ user_initials if user_initials else '?' }}</div>
+      <div style="flex:1;min-width:0">
+        <div class="user-name">{{ user['full_name'] if user else 'Guest' }}</div>
+        <div class="role-chip">{{ user['role'] | replace('_',' ') if user else '' }}</div>
+      </div>
+      <a href="/auth/logout" class="logout-link" title="Sign out">⏻</a>
+    </div>
+  </div>
+</aside>
+
+<main class="main-content">
+  <header class="topbar">
+    <button class="btn-ghost btn btn-sm no-print" onclick="document.getElementById('sidebar').classList.toggle('open')" style="display:none" id="menu-btn">☰</button>
+    <div class="topbar-head">
+      <div class="page-title">{% block page_title %}KenHut OS{% endblock %}</div>
+      <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+    </div>
+    <div class="topbar-right">{% block topbar_actions %}{% endblock %}</div>
+  </header>
+
+  <div class="page-body">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}{% for category, message in messages %}
+        <div class="alert alert-{{ 'ok' if category == 'success' else 'no' if category == 'error' else category }}">
+          {{ '✓' if category == 'success' else '⚠' }} {{ message }}
+        </div>
+      {% endfor %}{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+</main>
+</div>
+
+<script src="/static/js/main.js" defer></script>
+<script>
+const mb = document.getElementById('menu-btn');
+if(window.innerWidth <= 768) mb.style.display = '';
+window.addEventListener('resize', () => { mb.style.display = window.innerWidth <= 768 ? '' : 'none'; });
+setTimeout(function(){
+  const b = document.createElement('div');
+  b.style.cssText = 'position:fixed;bottom:20px;right:20px;background:var(--warn);color:#fff;padding:14px 20px;border-radius:12px;font-size:.82rem;font-family:var(--f-body);z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.2);max-width:320px;display:flex;align-items:center;gap:10px;';
+  b.innerHTML = '<span>⏱</span><span>Session expires in 30 minutes. Please save your work.</span><button onclick="this.parentElement.remove()" style="margin-left:8px;background:rgba(255,255,255,.2);border:none;color:#fff;padding:3px 8px;border-radius:4px;cursor:pointer;">×</button>';
+  document.body.appendChild(b);
+}, 27000000);
+</script>
+</body>
+</html>

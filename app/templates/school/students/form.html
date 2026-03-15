@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if student else 'Enroll' }} Student{% endblock %}
+{% block page_title %}{{ 'Edit Student' if student else 'Enroll New Student' }}{% endblock %}
+{% block page_sub %}{{ 'Update student record' if student else 'Register new student — KHS/2025/XXXX' }}{% endblock %}
+{% block content %}
+<div class="domain-head school mb24">
+  <div class="dh-icon">🎒</div>
+  <div><div class="dh-title">{{ 'Update Student Record' if student else 'Student Enrollment' }}</div><div class="dh-sub">CBC curriculum · Kenhut School</div></div>
+</div>
+<div class="card" style="max-width:800px">
+  <div class="card-header"><div class="card-title">Student Information</div></div>
+  <div class="card-body">
+    {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+    <form method="POST" action="{{ '/school/students/' + student['id']|string + '/edit' if student else '/school/students/new' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-section-title">Personal Details</div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">First Name</label><input type="text" name="first_name" class="form-control" value="{{ student['first_name'] if student else '' }}" required /></div>
+        <div class="form-group"><label class="form-label">Middle Name</label><input type="text" name="middle_name" class="form-control" value="{{ student['middle_name'] if student else '' }}" /></div>
+        <div class="form-group"><label class="form-label req">Last Name</label><input type="text" name="last_name" class="form-control" value="{{ student['last_name'] if student else '' }}" required /></div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Gender</label><select name="gender" class="form-control" required><option value="">Select…</option>{% for g in ['Male','Female'] %}<option {{ 'selected' if (student and student['gender']==g) }}>{{ g }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Date of Birth</label><input type="date" name="date_of_birth" class="form-control" value="{{ student['date_of_birth'] if student else '' }}" /></div>
+        <div class="form-group"><label class="form-label">NEMIS No.</label><input type="text" name="nemis_number" class="form-control ff-mono" placeholder="12-digit NEMIS" value="{{ student['nemis_number'] if student else '' }}" /></div>
+      </div>
+      <div class="form-section-title">Enrollment Details</div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Current Grade</label>
+          <select name="current_grade" class="form-control" required>
+            {% for g in ['PP1','PP2','Grade 1','Grade 2','Grade 3','Grade 4','Grade 5','Grade 6','JSS 1','JSS 2','JSS 3'] %}
+            <option {{ 'selected' if (student and student['current_grade']==g) }}>{{ g }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label req">Admission Date</label><input type="date" name="admission_date" class="form-control" value="{{ student['admission_date'] if student else '2025-01-08' }}" required /></div>
+        <div class="form-group"><label class="form-label">Blood Group</label><select name="blood_group" class="form-control"><option value="">Unknown</option>{% for b in ['A+','A-','B+','B-','AB+','AB-','O+','O-'] %}<option {{ 'selected' if (student and student['blood_group']==b) }}>{{ b }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-section-title">Guardian / Parent</div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Guardian Name</label><input type="text" name="guardian_name" class="form-control" value="{{ student['guardian_name'] if student else '' }}" required /></div>
+        <div class="form-group"><label class="form-label req">Guardian Phone</label><input type="tel" name="guardian_phone" class="form-control" placeholder="0722XXXXXX" value="{{ student['guardian_phone'] if student else '' }}" required /></div>
+        <div class="form-group"><label class="form-label">Relation</label><select name="guardian_relation" class="form-control">{% for r in ['Father','Mother','Guardian','Grandparent','Sibling','Other'] %}<option {{ 'selected' if (student and student['guardian_relation']==r) }}>{{ r }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Guardian Email</label><input type="email" name="guardian_email" class="form-control" placeholder="guardian@example.com" value="{{ student['guardian_email'] if student else '' }}" /></div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.84rem">
+          <input type="checkbox" name="is_church_member" {{ 'checked' if (student and student['is_church_member']) }} /> Family is Kenhut SDA Church member
+        </label>
+      </div>
+      <div class="form-section-title">Medical Notes (optional)</div>
+      <div class="form-group"><textarea name="medical_notes" class="form-control" placeholder="Allergies, conditions, medications…" rows="2">{{ student['medical_notes'] if student else '' }}</textarea></div>
+      <div style="display:flex;gap:10px;margin-top:8px">
+        <button type="submit" class="btn btn-school">{{ 'Save Changes' if student else 'Enroll Student' }}</button>
+        <a href="{{ '/school/students/'+student['id']|string if student else '/school/students/' }}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

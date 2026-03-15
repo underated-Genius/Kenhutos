@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if project else 'New' }} Project{% endblock %}
+{% block page_title %}{{ 'Edit Project' if project else 'New Development Project' }}{% endblock %}
+{% block page_sub %}Development Department{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px">
+  <div class="card-header"><div class="card-title">Project Details</div></div>
+  <div class="card-body">
+    <form method="POST" action="{{ '/church/development/' + project['id']|string + '/edit' if project else '/church/development/new' }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group"><label class="form-label req">Project Title</label><input type="text" name="title" class="form-control" value="{{ project['title'] if project else '' }}" required /></div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Project Type</label><select name="project_type" class="form-control" required>{% for t in project_types %}<option {{ 'selected' if project and project['project_type']==t }}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Domain</label><select name="domain" class="form-control"><option {{ 'selected' if not project or project['domain']=='Church' }}>Church</option><option {{ 'selected' if project and project['domain']=='School' }}>School</option><option {{ 'selected' if project and project['domain']=='Both' }}>Both</option></select></div>
+        <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control">{% for s in statuses %}<option {{ 'selected' if project and project['status']==s }}>{{ s }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3">{{ project['description'] if project else '' }}</textarea></div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Total Budget (KES)</label><input type="number" name="total_budget" class="form-control" min="0" step="1000" value="{{ project['total_budget'] if project else '' }}" /></div>
+        <div class="form-group"><label class="form-label">Project Manager</label><select name="project_manager_id" class="form-control"><option value="">None</option>{% for m in members %}<option value="{{ m['id'] }}" {{ 'selected' if project and project['project_manager_id']==m['id'] }}>{{ m['first_name'] }} {{ m['last_name'] }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label">Start Date</label><input type="date" name="start_date" class="form-control" value="{{ project['start_date'] if project else '' }}" /></div>
+        <div class="form-group"><label class="form-label">Target Completion</label><input type="date" name="target_completion" class="form-control" value="{{ project['target_completion'] if project else '' }}" /></div>
+        <div class="form-group"><label class="form-label">Location</label><input type="text" name="location" class="form-control" value="{{ project['location'] if project else '' }}" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Contractor</label><input type="text" name="contractor" class="form-control" value="{{ project['contractor'] if project else '' }}" /></div>
+      <div class="form-group"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2">{{ project['notes'] if project else '' }}</textarea></div>
+      <div style="display:flex;gap:10px"><button type="submit" class="btn btn-church">{{ 'Save Changes' if project else 'Create Project' }}</button><a href="/church/development/" class="btn btn-ghost">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

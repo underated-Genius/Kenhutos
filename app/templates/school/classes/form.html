@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}New Class{% endblock %}
+{% block page_title %}Create Class{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/school/classes" class="btn btn-ghost btn-sm">← Classes</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px;">
+  <div class="card-header"><span class="card-title">🏫 New Classroom</span></div>
+  <form method="POST" action="/school/classes/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label required">Class Name</label>
+          <input type="text" name="name" class="form-control" required
+                 placeholder="e.g. Grade 4A, PP1 Blue"
+                 value="{{ classroom.name if classroom else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Grade Level</label>
+          <select name="grade_level" class="form-control" required>
+            {% for g in grade_levels %}
+            <option value="{{ g }}" {% if classroom and classroom['grade_level'] == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stream / Section</label>
+          <input type="text" name="stream" class="form-control"
+                 placeholder="A, B, Blue, Red…"
+                 value="{{ classroom.stream if classroom else '' }}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label required">Academic Year</label>
+          <input type="number" name="academic_year" class="form-control"
+                 value="{{ current_year }}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Class Teacher</label>
+          <select name="class_teacher_id" class="form-control">
+            <option value="">— No teacher assigned —</option>
+            {% for t in teachers %}
+            <option value="{{ t.id }}" {% if classroom and classroom.class_teacher_id == t.id %}selected{% endif %}>
+              {{ t.full_name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room Number</label>
+          <input type="text" name="room_number" class="form-control"
+                 value="{{ classroom.room_number if classroom else '' }}"
+                 placeholder="e.g. Room 5, Block A" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Capacity</label>
+          <input type="number" name="capacity" class="form-control"
+                 value="{{ classroom.capacity if classroom else '' }}"
+                 min="1" placeholder="Max students" />
+        </div>
+      </div>
+    </div>
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/school/classes" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-school">Create Class</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

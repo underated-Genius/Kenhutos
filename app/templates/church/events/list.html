@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block page_title %}Church Events{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/events/new" class="btn btn-church">+ New Event</a>
+{% endblock %}
+
+{% block content %}
+
+<form method="GET" class="filter-bar">
+  <select name="status" class="form-control" style="width:140px;">
+    <option value="">All Statuses</option>
+    {% for s in ['Upcoming', 'Ongoing', 'Completed', 'Cancelled'] %}
+    <option {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="etype" class="form-control" style="width:200px;">
+    <option value="">All Types</option>
+    {% for t in event_types %}
+    <option value="{{ t }}" {% if type_filter == t %}selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+  {% if status_filter or type_filter %}
+  <a href="/church/events" class="btn btn-ghost btn-sm">Clear</a>
+  {% endif %}
+</form>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;">
+  {% for event in events %}
+  <a href="/church/events/{{ event.id }}" style="text-decoration:none;">
+    <div class="card" style="transition:box-shadow 0.2s,transform 0.2s;cursor:pointer;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='';this.style.transform=''">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border-light);">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div style="font-family:var(--font-display);font-size:1.05rem;font-weight:700;color:var(--text);">
+            {{ event.title }}
+          </div>
+          {% if event.status == 'Upcoming' %}
+          <span class="badge badge-primary">Upcoming</span>
+          {% elif event.status == 'Completed' %}
+          <span class="badge badge-success">Completed</span>
+          {% elif event.status == 'Ongoing' %}
+          <span class="badge badge-warning">Ongoing</span>
+          {% else %}
+          <span class="badge badge-muted">{{ event.status }}</span>
+          {% endif %}
+        </div>
+        <div style="margin-top:6px;">
+          <span class="badge badge-church">{{ event['event_type'] }}</span>
+        </div>
+      </div>
+      <div style="padding:12px 20px;">
+        <div style="font-size:0.78rem;color:var(--text-secondary);display:grid;gap:4px;">
+          <div>📅 {{ event.start_date | date_ke }}</div>
+          {% if event.venue %}<div>📍 {{ event.venue }}</div>{% endif %}
+          {% if event.preacher %}<div>🎙️ {{ event.preacher }}</div>{% endif %}
+          {% if event.theme %}<div style="color:var(--accent);font-style:italic;">"{{ event.theme }}"</div>{% endif %}
+          {% if event.actual_attendance %}
+          <div>👥 {{ event.actual_attendance }} attended</div>
+          {% elif event.expected_attendance %}
+          <div style="color:var(--text-muted);">Expected: {{ event.expected_attendance }}</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty-state" style="grid-column:1/-1;">
+    <div class="empty-state-icon">📅</div>
+    <div class="empty-state-title">No events found</div>
+    <div class="empty-state-text">Schedule a new church event.</div>
+    <a href="/church/events/new" class="btn btn-church" style="margin-top:12px;">+ Add Event</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

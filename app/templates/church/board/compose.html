@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Manage Board{% endblock %}
+{% block page_title %}Board Composition{% endblock %}
+{% block page_sub %}Appoint and manage church board members{% endblock %}
+{% block content %}
+<div class="two-col">
+  <div>
+    <div class="card mb24">
+      <div class="card-header"><div class="card-title">Current Board Members</div></div>
+      {% for m in current_board %}
+      <div style="padding:10px 22px;border-bottom:1px solid var(--ink-10);display:flex;align-items:center;gap:10px">
+        <div class="avatar av-xs av-ch">{{ m['member_name'].split()[0][0] if m['member_name'] else '?' }}{{ m['member_name'].split()[-1][0] if m['member_name'] else '?' }}</div>
+        <div style="flex:1;font-size:.82rem">
+          <span style="font-weight:600">{{ m['member_name'] }}</span>
+          <span style="color:var(--ink-60)"> — {{ m['position'] }}</span>
+        </div>
+        <form method="POST" action="/church/board/compose">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="remove" />
+          <input type="hidden" name="board_id" value="{{ m['id'] }}" />
+          <button type="submit" class="btn btn-ghost btn-sm" style="color:var(--no);font-size:.70rem">Remove</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">+ Appoint Board Member</div></div>
+      <div class="card-body">
+        <form method="POST" action="/church/board/compose">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="add" />
+          <div class="form-group">
+            <label class="form-label req">Member</label>
+            <select name="member_id" class="form-control" required>
+              <option value="">Select member…</option>
+              {% for m in members %}<option value="{{ m['id'] }}">{{ m['first_name'] }} {{ m['last_name'] }} ({{ m['member_number'] }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label req">Position / Role</label>
+            <select name="position" class="form-control" required>
+              {% for p in positions %}<option>{{ p }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department (if dept head)</label>
+            <select name="department_id" class="form-control">
+              <option value="">None</option>
+              {% for d in departments %}<option value="{{ d['id'] }}">{{ d['icon'] or '' }} {{ d['name'] }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Appointed Date</label>
+            <input type="date" name="appointed_date" class="form-control" />
+          </div>
+          <button type="submit" class="btn btn-church w-full">Appoint to Board</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

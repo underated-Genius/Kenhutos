@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block page_title %}Event Details{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/events" class="btn btn-ghost btn-sm">← Events</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="sidebar-col">
+  <!-- Main -->
+  <div>
+    <div class="card" style="margin-bottom:20px;">
+      <div style="padding:24px;background:linear-gradient(135deg,var(--church-pale),var(--surface));border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+          <div>
+            <div style="margin-bottom:8px;">
+              <span class="badge badge-church">{{ event['event_type'] }}</span>
+              {% if event.status == 'Upcoming' %}<span class="badge badge-primary" style="margin-left:6px;">Upcoming</span>
+              {% elif event.status == 'Completed' %}<span class="badge badge-success" style="margin-left:6px;">Completed</span>
+              {% elif event.status == 'Ongoing' %}<span class="badge badge-warning" style="margin-left:6px;">Ongoing</span>
+              {% endif %}
+            </div>
+            <h2 style="font-family:var(--font-display);font-size:1.7rem;font-weight:700;color:var(--text);line-height:1.1;">
+              {{ event.title }}
+            </h2>
+            {% if event.theme %}
+            <div style="font-style:italic;color:var(--accent);font-size:0.9rem;margin-top:6px;">"{{ event.theme }}"</div>
+            {% endif %}
+            {% if event.scripture %}
+            <div style="color:var(--text-secondary);font-size:0.8rem;margin-top:4px;">📖 {{ event.scripture }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="detail-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px;">
+          <div class="detail-item">
+            <div class="detail-label">Date</div>
+            <div class="detail-value">{{ event.start_date | date_ke }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Time</div>
+            <div class="detail-value">
+              {{ event['start_date'][11:16] if event['start_date'] and event['start_date']|length > 10 else '—' }}
+            </div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Venue</div>
+            <div class="detail-value">{{ event.venue or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Preacher / Speaker</div>
+            <div class="detail-value">{{ event.preacher or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Organizer</div>
+            <div class="detail-value">{{ event.organizer or '—' }}</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-label">Expected Attendance</div>
+            <div class="detail-value">{{ event.expected_attendance or '—' }}</div>
+          </div>
+          {% if event.actual_attendance %}
+          <div class="detail-item">
+            <div class="detail-label">Actual Attendance</div>
+            <div class="detail-value" style="color:var(--success);font-weight:700;">{{ event.actual_attendance }}</div>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if event.description %}
+        <div style="background:var(--surface-2);border-radius:var(--radius-sm);padding:14px;font-size:0.84rem;color:var(--text-secondary);margin-bottom:16px;">
+          {{ event.description }}
+        </div>
+        {% endif %}
+
+        {% if event.notes %}
+        <div style="background:var(--accent-pale);border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:12px 16px;font-size:0.83rem;color:var(--text);margin-bottom:16px;">
+          <strong>Notes:</strong> {{ event.notes }}
+        </div>
+        {% endif %}
+
+        {% if event.report %}
+        <div class="detail-section-title">📝 Event Report</div>
+        <div style="background:var(--success-pale);border-radius:var(--radius-sm);padding:14px;font-size:0.84rem;color:var(--text);">
+          {{ event.report }}
+        </div>
+        {% endif %}
+
+        <!-- Mark Complete Form -->
+        {% if event.status in ['Upcoming', 'Ongoing'] %}
+        <div class="separator"></div>
+        <details style="margin-top:12px;">
+          <summary style="cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--primary);padding:4px 0;">
+            ✅ Mark Event as Completed
+          </summary>
+          <form method="POST" action="/church/events/{{ event.id }}/complete" style="margin-top:12px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="form-grid form-grid-2">
+              <div class="form-group">
+                <label class="form-label">Actual Attendance</label>
+                <input type="number" name="actual_attendance" class="form-control" min="0" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Event Report</label>
+              <textarea name="report" class="form-control" rows="3"
+                        placeholder="Summarize how the event went, notable moments, follow-ups required…"></textarea>
+            </div>
+            <button type="submit" class="btn btn-success" style="background:var(--success);color:#fff;border-color:var(--success);">
+              Mark as Completed
+            </button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Attendance -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">👥 Attendance ({{ attendances | length }})</span>
+        <button onclick="document.getElementById('attModal').style.display='flex'" class="btn btn-ghost btn-sm">+ Add</button>
+      </div>
+      {% if attendances %}
+      <div class="table-wrapper" style="border:none;">
+        <table class="table">
+          <thead>
+            <tr><th>Name</th><th>Type</th><th>Phone</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            {% for att in attendances %}
+            <tr>
+              <td>
+                {% if att.member %}
+                <a href="/church/members/{{ att.member['id'] }}" style="color:var(--primary);font-weight:500;text-decoration:none;font-size:0.84rem;">
+                  {{ att.member['full_name'] }}
+                </a>
+                {% else %}
+                <span style="font-size:0.84rem;">{{ att.visitor_name or 'Unknown' }}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if att.member %}
+                <span class="badge badge-church">Member</span>
+                {% else %}
+                <span class="badge badge-info">Visitor</span>
+                {% endif %}
+              </td>
+              <td style="font-size:0.78rem;color:var(--text-muted);">{{ att.visitor_phone or '—' }}</td>
+              <td style="font-size:0.72rem;color:var(--text-muted);">{{ att['recorded_at'][11:16] if att['recorded_at'] else '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-icon">👥</div>
+        <div class="empty-state-title">No attendance recorded yet</div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Quick Info</span></div>
+      <div class="card-body">
+        <div style="display:grid;gap:12px;font-size:0.84rem;">
+          <div>
+            <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:3px;">Status</div>
+            {% if event.status == 'Upcoming' %}<span class="badge badge-primary">Upcoming</span>
+            {% elif event.status == 'Completed' %}<span class="badge badge-success">Completed</span>
+            {% else %}<span class="badge badge-muted">{{ event.status }}</span>{% endif %}
+          </div>
+          <div>
+            <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-muted);margin-bottom:3px;">Attendance</div>
+            <strong>{{ event.actual_attendance or event.expected_attendance or '—' }}</strong>
+            {% if not event.actual_attendance and event.expected_attendance %}<span style="color:var(--text-muted);font-size:0.75rem;"> (expected)</span>{% endif %}
+          </div>
+        </div>
+        <div class="separator"></div>
+        <a href="/church/events/new" class="btn btn-ghost btn-sm w-full" style="justify-content:center;">
+          + Schedule Another Event
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Modal -->
+<div id="attModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;">
+  <div class="card" style="width:420px;max-width:90vw;">
+    <div class="card-header">
+      <span class="card-title">Record Attendance</span>
+      <button onclick="document.getElementById('attModal').style.display='none'" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <form method="POST" action="/church/events/{{ event.id }}/attendance">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">Church Member</label>
+          <select name="member_id" class="form-control">
+            <option value="">— Visitor (not a member) —</option>
+            {% for m in members %}
+            <option value="{{ m.id }}">{{ m.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="text-align:center;color:var(--text-muted);font-size:0.78rem;margin:8px 0;">— or —</div>
+        <div class="form-group">
+          <label class="form-label">Visitor Name</label>
+          <input type="text" name="visitor_name" class="form-control" placeholder="Visitor full name" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Visitor Phone</label>
+          <input type="tel" name="visitor_phone" class="form-control" placeholder="07XX XXXXXX" />
+        </div>
+      </div>
+      <div class="card-footer" style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="document.getElementById('attModal').style.display='none'" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-church">Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

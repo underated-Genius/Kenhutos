@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% set titles = {'request_form': 'New Fund Request', 'disbursements': 'Disbursements', 'disbursement_form': 'Record Disbursement', 'remittances': 'SDA Remittances', 'remittance_form': 'New Remittance'} %}
+{% block title %}{{ titles['disbursements'] }}{% endblock %}
+{% block page_title %}{{ titles['disbursements'] }}{% endblock %}
+{% block page_sub %}Church Treasury{% endblock %}
+{% block content %}
+{% if 'disbursements' == 'request_form' %}
+<div class="card" style="max-width:640px">
+  <div class="card-header"><div class="card-title">Submit Fund Request</div></div>
+  <div class="card-body">
+    <form method="POST" action="/church/treasury/requests/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group"><label class="form-label req">Department</label><select name="department_id" class="form-control" required><option value="">Select…</option>{% for d in departments %}<option value="{{ d['id'] }}">{{ d['icon'] or '' }} {{ d['name'] }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label req">Purpose</label><input type="text" name="purpose" class="form-control" placeholder="Brief purpose statement" required /></div>
+      <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="3" placeholder="Detailed justification…"></textarea></div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Amount (KES)</label><input type="number" name="amount_requested" class="form-control" min="0" step="100" required /></div>
+        <div class="form-group"><label class="form-label">Category</label><select name="category" class="form-control">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Urgency</label><select name="urgency" class="form-control"><option>Normal</option><option>Urgent</option><option>Emergency</option></select></div>
+      </div>
+      <div style="display:flex;gap:10px"><button type="submit" class="btn btn-church">Submit Request</button><a href="/church/treasury/requests" class="btn btn-ghost">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% elif 'disbursements' == 'disbursements' %}
+<div class="domain-head treasury mb24"><div class="dh-icon">💸</div><div><div class="dh-title">Disbursements {{ year }}</div><div class="dh-sub">KES {{ total | kes }} disbursed</div></div><div style="margin-left:auto"><a href="/church/treasury/disbursements/new" class="btn btn-gold">+ Record</a></div></div>
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Ref #</th><th>Department</th><th>Purpose</th><th>Date</th><th>Method</th><th class="tr">Amount</th></tr></thead>
+      <tbody>
+        {% for d in disbursements %}
+        <tr>
+          <td class="ff-mono" style="font-size:.72rem;color:var(--ink-60)">{{ d['disbursement_number'] }}</td>
+          <td style="font-weight:600;font-size:.82rem">{{ d['dept_icon'] or '' }} {{ d['dept_name'] }}</td>
+          <td style="font-size:.80rem">{{ d['purpose'][:50] }}</td>
+          <td style="font-size:.78rem;color:var(--ink-60)">{{ d['disbursement_date'][:10] | date_ke }}</td>
+          <td><span class="badge badge-mk" style="font-size:.60rem">{{ d['payment_method'] }}</span></td>
+          <td class="tr ff-mono" style="font-weight:800;color:var(--no)">{{ d['amount'] | kes }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif 'disbursements' == 'disbursement_form' %}
+<div class="card" style="max-width:640px">
+  <div class="card-header"><div class="card-title">Record Fund Disbursement</div></div>
+  <div class="card-body">
+    <form method="POST" action="/church/treasury/disbursements/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if approved_requests %}
+      <div class="form-group"><label class="form-label">Link to Approved Request (optional)</label><select name="request_id" class="form-control"><option value="">— Direct Disbursement —</option>{% for r in approved_requests %}<option value="{{ r['id'] }}">{{ r['request_number'] }} — {{ r['dept_name'] }} — {{ r['purpose'][:40] }}</option>{% endfor %}</select></div>
+      {% endif %}
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label req">Department</label><select name="department_id" class="form-control" required><option value="">Select…</option>{% for d in departments %}<option value="{{ d['id'] }}">{{ d['icon'] or '' }} {{ d['name'] }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label req">Amount (KES)</label><input type="number" name="amount" class="form-control" min="0" step="100" required /></div>
+      </div>
+      <div class="form-group"><label class="form-label req">Purpose</label><input type="text" name="purpose" class="form-control" required /></div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Recipient Name</label><input type="text" name="recipient_name" class="form-control" /></div>
+        <div class="form-group"><label class="form-label req">Date</label><input type="date" name="disbursement_date" class="form-control" required /></div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label">Payment Method</label><select name="payment_method" class="form-control">{% for p in payment_methods %}<option>{{ p }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Reference / M-Pesa No.</label><input type="text" name="reference_number" class="form-control" class="ff-mono" /></div>
+      </div>
+      <div style="display:flex;gap:10px"><button type="submit" class="btn btn-gold">Record Disbursement</button><a href="/church/treasury/disbursements" class="btn btn-ghost">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% elif 'disbursements' == 'remittances' %}
+<div class="domain-head church mb24"><div class="dh-icon">↗</div><div><div class="dh-title">SDA Hierarchy Remittances</div><div class="dh-sub">{{ year }} · KES {{ total | kes }} remitted</div></div><div style="margin-left:auto"><a href="/church/treasury/remittances/new" class="btn btn-church">+ New</a></div></div>
+{% if by_entity %}<div class="card mb16"><div class="card-body" style="display:flex;gap:16px;flex-wrap:wrap">{% for entity, amt in by_entity.items() %}<div style="text-align:center;padding:12px 20px;background:var(--c-pale);border-radius:var(--r)"><div class="ff-mono" style="font-weight:800;color:var(--c1)">{{ amt | kes }}</div><div style="font-size:.68rem;color:var(--ink-60)">{{ entity[:20] }}</div></div>{% endfor %}</div></div>{% endif %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Ref #</th><th>Type</th><th>To</th><th>Date</th><th>Method</th><th class="tr">Amount</th><th>Status</th></tr></thead>
+      <tbody>{% for r in remittances %}<tr><td class="ff-mono" style="font-size:.72rem;color:var(--ink-60)">{{ r['remittance_number'] }}</td><td style="font-size:.78rem">{{ r['remittance_type'].split('(')[0][:30] }}</td><td style="font-size:.78rem;color:var(--c1);font-weight:600">{{ r['recipient_entity'] }}</td><td style="font-size:.78rem;color:var(--ink-60)">{{ r['sent_date'][:10] | date_ke }}</td><td><span class="badge badge-ch" style="font-size:.60rem">{{ r['payment_method'] }}</span></td><td class="tr ff-mono" style="font-weight:800;color:var(--c1)">{{ r['amount'] | kes }}</td><td><span class="badge {{ 'badge-ok' if r['status']=='Confirmed' else 'badge-warn' }}">{{ r['status'] }}</span></td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</div>
+{% elif 'disbursements' == 'remittance_form' %}
+<div class="card" style="max-width:640px">
+  <div class="card-header"><div class="card-title">Record SDA Remittance</div></div>
+  <div class="card-body">
+    <form method="POST" action="/church/treasury/remittances/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group"><label class="form-label req">Remittance Type</label><select name="remittance_type" class="form-control" required>{% for t in remittance_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label req">Recipient Entity</label><select name="recipient_entity" class="form-control" required>{% for e in sda_entities %}<option>{{ e }}</option>{% endfor %}</select></div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Amount (KES)</label><input type="number" name="amount" class="form-control" min="0" step="100" required /></div>
+        <div class="form-group"><label class="form-label req">For Month</label><select name="period_month" class="form-control">{% for m,n in [(1,'January'),(2,'February'),(3,'March'),(4,'April'),(5,'May'),(6,'June'),(7,'July'),(8,'August'),(9,'September'),(10,'October'),(11,'November'),(12,'December')] %}<option value="{{ m }}">{{ n }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label req">Year</label><input type="number" name="period_year" class="form-control" value="2025" /></div>
+      </div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label">Payment Method</label><select name="payment_method" class="form-control">{% for p in payment_methods %}<option>{{ p }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Reference / Trans No.</label><input type="text" name="reference_number" class="form-control ff-mono" /></div>
+        <div class="form-group"><label class="form-label req">Date Sent</label><input type="date" name="sent_date" class="form-control" required /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Notes</label><input type="text" name="notes" class="form-control" /></div>
+      <div style="display:flex;gap:10px"><button type="submit" class="btn btn-church">Record Remittance</button><a href="/church/treasury/remittances" class="btn btn-ghost">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}New Department{% endblock %}
+{% block page_title %}New Department{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/departments" class="btn btn-ghost btn-sm">← Departments</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px;">
+  <div class="card-header"><span class="card-title">🏛️ Create Department</span></div>
+  {% if error %}
+  <div class="alert alert-danger" style="margin:12px 16px 0;">⚠️ {{ error }}</div>
+  {% endif %}
+  <form method="POST" action="/church/departments/new">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="card-body">
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label required">Department Name</label>
+          <input type="text" name="name" class="form-control" required
+                 placeholder="e.g. Sabbath School" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Code</label>
+          <input type="text" name="code" class="form-control" placeholder="e.g. SS" maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Icon (emoji)</label>
+          <input type="text" name="icon" class="form-control" placeholder="📖" maxlength="4" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea name="description" class="form-control" rows="2"></textarea>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group">
+          <label class="form-label">Meeting Schedule</label>
+          <input type="text" name="meeting_schedule" class="form-control"
+                 placeholder="e.g. Every Sabbath 9:00 AM" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Meeting Venue</label>
+          <input type="text" name="meeting_venue" class="form-control"
+                 placeholder="e.g. Church Hall" />
+        </div>
+      </div>
+    </div>
+    <div class="card-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+      <a href="/church/departments" class="btn btn-ghost">Cancel</a>
+      <button type="submit" class="btn btn-church">Create Department</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

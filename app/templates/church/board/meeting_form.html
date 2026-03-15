@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}New Board Meeting{% endblock %}
+{% block page_title %}Schedule Board Meeting{% endblock %}
+{% block page_sub %}Church Board Calendar{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <div class="card-header"><div class="card-title">Meeting Details</div></div>
+  <div class="card-body">
+    <form method="POST" action="/church/board/meetings/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group"><label class="form-label req">Meeting Title</label><input type="text" name="title" class="form-control" placeholder="e.g. Q2 2025 Church Board Meeting" required /></div>
+      <div class="form-row form-row-3">
+        <div class="form-group"><label class="form-label req">Type</label><select name="meeting_type" class="form-control">{% for t in meeting_types %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">Quarter</label><select name="quarter" class="form-control"><option value="">None</option>{% for q,n in quarters.items() %}<option value="{{ q }}">{{ n }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label req">Year</label><input type="number" name="year" class="form-control" value="2025" /></div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label req">Date</label><input type="date" name="meeting_date" class="form-control" required /></div>
+        <div class="form-group"><label class="form-label">Venue</label><input type="text" name="venue" class="form-control" placeholder="Board Room" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Presided By</label><select name="presided_by_id" class="form-control"><option value="">Select…</option>{% for u in presiders %}<option value="{{ u['id'] }}">{{ u['full_name'] }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label">Agenda (optional)</label><textarea name="agenda" class="form-control" rows="4" placeholder="1. Opening prayer&#10;2. Minutes of previous meeting&#10;3. Financial report…"></textarea></div>
+      <div class="form-group"><label class="form-label">Status</label><select name="status" class="form-control"><option>Planned</option><option>Completed</option></select></div>
+      <div style="display:flex;gap:10px"><button type="submit" class="btn btn-church">Schedule Meeting</button><a href="/church/board/meetings" class="btn btn-ghost">Cancel</a></div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Fee Payments{% endblock %}
+{% block page_title %}Fee Payments{% endblock %}
+{% block page_sub %}School Bursar · Term {{ term }}, {{ year }}{% endblock %}
+
+{% block topbar_actions %}
+{% if user['role'] in ('SUPER_ADMIN','SCHOOL_BURSAR') %}
+<a href="/school/fees/new" class="btn btn-school">+ Record Payment</a>
+{% endif %}
+<a href="/school/fees/outstanding" class="btn btn-ghost btn-sm">⚠ Outstanding</a>
+<a href="/school/fees/structure" class="btn btn-ghost btn-sm">📋 Fee Structure</a>
+{% endblock %}
+
+{% block content %}
+
+{% if user['role'] in ('SUPER_ADMIN','SCHOOL_BURSAR') %}
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-icon go">📋</div>
+    <div><div class="stat-val sm">{{ total_expected | kes }}</div><div class="stat-lbl">Total Expected</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon gr">✅</div>
+    <div><div class="stat-val sm text-ok">{{ total_paid | kes }}</div><div class="stat-lbl">Collected</div></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-icon re">⚠</div>
+    <div><div class="stat-val sm text-no">{{ total_balance | kes }}</div><div class="stat-lbl">Outstanding</div></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <div class="search-bar">
+      <span class="search-icon">🔍</span>
+      <input type="text" name="search" value="{{ search }}" placeholder="Student name, receipt…" />
+    </div>
+    <select name="status" class="form-control" onchange="this.form.submit()">
+      <option value="">All Status</option>
+      {% for s in ['Paid','Partial','Unpaid'] %}<option value="{{ s }}" {{ 'selected' if status==s }}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="term" class="form-control" onchange="this.form.submit()">
+      {% for t in [1,2,3] %}<option value="{{ t }}" {{ 'selected' if term==t }}>Term {{ t }}</option>{% endfor %}
+    </select>
+    <select name="year" class="form-control" onchange="this.form.submit()">
+      {% for y in [2025,2024] %}<option value="{{ y }}" {{ 'selected' if year==y }}>{{ y }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-school btn-sm">Filter</button>
+  </form>
+</div>
+
+{% if payments %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Receipt</th>
+          <th>Student</th>
+          <th>Grade</th>
+          <th>Fee Type</th>
+          <th class="tr">Expected</th>
+          <th class="tr">Paid</th>
+          <th class="tr">Balance</th>
+          <th>Method</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="ff-mono" style="font-size:.72rem;color:var(--ink-60)">{{ p['receipt_number'] }}</td>
+          <td>
+            <a href="/school/students/{{ p['student_id'] }}" style="font-weight:600;font-size:.83rem;color:var(--ink);text-decoration:none">
+              {{ p['student_name'] or '—' }}
+            </a>
+          </td>
+          <td><span class="badge badge-sc" style="font-size:.58rem">{{ p['current_grade'] or '—' }}</span></td>
+          <td style="font-size:.80rem">{{ p['fee_type'] }}</td>
+          <td class="tr ff-mono" style="font-size:.78rem">{{ p['amount_due'] | kes }}</td>
+          <td class="tr ff-mono text-ok" style="font-weight:700">{{ p['amount_paid'] | kes }}</td>
+          <td class="tr ff-mono {% if p['balance'] > 0 %}text-no{% endif %}" style="font-weight:700">{{ p['balance'] | kes }}</td>
+          <td><span class="badge {{ 'badge-sc' if p['payment_method']=='M-Pesa' else 'badge-mk' }}">{{ p['payment_method'] }}</span></td>
+          <td>
+            <span class="badge {{ 'badge-ok' if p['status']=='Paid' else 'badge-warn' if p['status']=='Partial' else 'badge-no' }}">
+              {{ p['status'] }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <div class="card-footer">
+    <div class="pagination">
+      <a href="?page={{ page-1 }}&status={{ status }}&term={{ term }}&year={{ year }}" class="page-link {{ 'disabled' if page==1 }}">‹</a>
+      {% for p in range(1,total_pages+1) %}
+        {% if p==page %}<span class="page-link active">{{ p }}</span>
+        {% elif p<=2 or p>=total_pages-1 or (p>=page-2 and p<=page+2) %}<a href="?page={{ p }}&status={{ status }}&term={{ term }}&year={{ year }}" class="page-link">{{ p }}</a>
+        {% elif p==3 or p==total_pages-2 %}<span class="page-link disabled" style="border:none;box-shadow:none">…</span>{% endif %}
+      {% endfor %}
+      <a href="?page={{ page+1 }}&status={{ status }}&term={{ term }}&year={{ year }}" class="page-link {{ 'disabled' if page==total_pages }}">›</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="empty">
+  <span class="empty-icon">💳</span>
+  <div class="empty-title">No payment records</div>
+  <div class="empty-text">No fee payments found for the selected filters.</div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Mark Attendance{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+{% block page_sub %}{{ selected_classroom.name if selected_classroom else 'Select class' }} · {{ selected_date.strftime('%A, %d %B %Y') if selected_date else 'Today' }}{% endblock %}
+{% block content %}
+<div class="domain-head school mb24">
+  <div class="dh-icon">✅</div>
+  <div><div class="dh-title">Daily Attendance</div><div class="dh-sub">Mark present/absent for each learner</div></div>
+</div>
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <select name="classroom_id" class="form-control" onchange="this.form.submit()">
+      <option value="">— Select Class —</option>
+      {% for cls in classrooms %}<option value="{{ cls['id'] }}" {{ 'selected' if selected_classroom and selected_classroom['id']==cls['id'] }}>{{ cls['name'] }}</option>{% endfor %}
+    </select>
+    <input type="date" name="att_date" class="form-control" value="{{ selected_date.isoformat() if selected_date else '' }}" onchange="this.form.submit()" />
+  </form>
+</div>
+{% if selected_classroom and students_with_status %}
+<form method="POST" action="/school/attendance/mark">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+  <input type="hidden" name="classroom_id" value="{{ selected_classroom['id'] }}" />
+  <input type="hidden" name="attendance_date" value="{{ selected_date.isoformat() }}" />
+  <div class="card mb24">
+    <div class="card-header">
+      <div class="card-title">{{ selected_classroom.name }} — {{ students_with_status | length }} learners</div>
+      <div style="display:flex;gap:8px">
+        <button type="button" onclick="setAll('Present')" class="btn btn-school btn-sm">✓ All Present</button>
+        <button type="submit" class="btn btn-primary">Save Attendance</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table class="table">
+        <thead><tr><th>Learner</th><th>Admission No.</th><th>Status</th><th>Remarks</th></tr></thead>
+        <tbody>
+          {% for item in students_with_status %}
+          {% set s = item.student %}
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:10px">
+              <div class="avatar av-xs av-sc">{{ s['first_name'][0] }}{{ s['last_name'][0] }}</div>
+              <span style="font-weight:600;font-size:.84rem">{{ s['first_name'] }} {{ s['last_name'] }}</span>
+            </div></td>
+            <td class="ff-mono" style="font-size:.75rem;color:var(--ink-60)">{{ s['admission_number'] }}</td>
+            <td>
+              <div style="display:flex;gap:8px">
+                {% for st in ['Present','Absent','Late','Excused'] %}
+                <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:.78rem;font-weight:{% if item.status==st %}700{% else %}400{% endif %}">
+                  <input type="radio" name="status_{{ s['id'] }}" value="{{ st }}" {{ 'checked' if item.status==st }} style="accent-color:var(--{% if st=='Present' %}ok{% elif st=='Absent' %}no{% elif st=='Late' %}warn{% else %}info{% endif %})" />
+                  {{ st }}
+                </label>
+                {% endfor %}
+              </div>
+            </td>
+            <td><input type="text" name="remarks_{{ s['id'] }}" class="form-control" style="padding:6px 10px;font-size:.78rem" placeholder="Note…" value="{{ item.remarks or '' }}" /></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer"><button type="submit" class="btn btn-primary">Save Attendance</button></div>
+  </div>
+</form>
+{% elif selected_classroom %}
+<div class="empty"><span class="empty-icon">🎒</span><div class="empty-title">No students enrolled</div><div class="empty-text">No students found in {{ selected_classroom.name }}</div></div>
+{% else %}
+<div class="empty"><span class="empty-icon">✅</span><div class="empty-title">Select a class</div><div class="empty-text">Choose a class and date above to mark attendance</div></div>
+{% endif %}
+<script>
+function setAll(status){
+  document.querySelectorAll('input[type=radio]').forEach(r=>{ if(r.value===status) r.checked=true; });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Signup Requests{% endblock %}
+{% block page_title %}Membership Requests{% endblock %}
+{% block page_sub %}Self-registered applicants awaiting review{% endblock %}
+{% block topbar_actions %}
+<a href="/auth/signup" target="_blank" class="btn btn-church btn-sm">📋 Signup Form</a>
+{% endblock %}
+{% block content %}
+<div class="domain-head church mb24">
+  <div class="dh-icon">📥</div>
+  <div>
+    <div class="dh-title">Registration Review Queue</div>
+    <div class="dh-sub">Review and approve membership requests submitted via the public signup form</div>
+  </div>
+</div>
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    {% for s in statuses %}
+    <a href="?status={{ s }}" class="btn {% if status_filter==s %}btn-church{% else %}btn-ghost{% endif %} btn-sm">{{ s }}</a>
+    {% endfor %}
+  </form>
+</div>
+{% if requests %}
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th>Applicant</th><th>Phone</th><th>Type</th><th>Message</th><th>Submitted</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td>
+            <div style="font-weight:700;font-size:.84rem">{{ r['first_name'] }} {{ r['last_name'] }}</div>
+            <div style="font-size:.70rem;color:var(--ink-60)">{{ r['email'] or '—' }}</div>
+          </td>
+          <td class="ff-mono" style="font-size:.80rem">{{ r['phone'] }}</td>
+          <td><span class="badge badge-ch" style="font-size:.60rem">{{ r['registration_type'] }}</span></td>
+          <td style="font-size:.78rem;color:var(--ink-60);max-width:200px">{{ (r['message'] or '—')[:80] }}</td>
+          <td style="font-size:.74rem;color:var(--ink-60)">{{ r['submitted_at'][:10] }}</td>
+          <td>
+            {% if r['status'] == 'Pending' %}
+            <button onclick="showReview({{ r['id'] }},'{{ r['first_name'] }} {{ r['last_name'] }}')" class="btn btn-school btn-sm">Review</button>
+            {% else %}
+            <span class="badge {{ 'badge-ok' if r['status']=='Approved' else 'badge-no' }}">{{ r['status'] }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty"><span class="empty-icon">📥</span><div class="empty-title">No {{ status_filter.lower() }} requests</div><div class="empty-text">No membership requests with status "{{ status_filter }}"</div></div>
+{% endif %}
+
+<div id="reviewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;align-items:center;justify-content:center">
+  <div class="card" style="width:100%;max-width:420px;margin:20px">
+    <div class="card-header">
+      <div class="card-title">Review Request</div>
+      <button onclick="document.getElementById('reviewModal').style.display='none'" class="btn btn-ghost btn-sm">✕</button>
+    </div>
+    <div class="card-body">
+      <p style="font-size:.82rem;color:var(--ink-60);margin-bottom:16px">Reviewing: <strong id="reviewName"></strong></p>
+      <div class="form-group">
+        <label class="form-label">Review Notes</label>
+        <textarea name="notes" id="reviewNotes" class="form-control" rows="2" placeholder="Optional notes for record…"></textarea>
+      </div>
+      <div style="display:flex;gap:10px">
+        <form id="approveForm" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="approve" />
+          <input type="hidden" name="notes" id="approveNotes" />
+          <button type="submit" class="btn btn-school">✓ Approve & Create Member</button>
+        </form>
+        <form id="rejectForm" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="action" value="reject" />
+          <input type="hidden" name="notes" id="rejectNotes" />
+          <button type="submit" class="btn btn-danger">✗ Reject</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function showReview(rid, name){
+  document.getElementById('reviewName').textContent = name;
+  const url = '/admin/registrations/'+rid+'/review';
+  document.getElementById('approveForm').action = url;
+  document.getElementById('rejectForm').action = url;
+  document.getElementById('reviewModal').style.display = 'flex';
+  document.getElementById('reviewModal').onclick = function(e){
+    if(e.target===this) this.style.display='none';
+  };
+  // Sync notes
+  document.getElementById('reviewNotes').addEventListener('input', function(){
+    document.getElementById('approveNotes').value = this.value;
+    document.getElementById('rejectNotes').value = this.value;
+  });
+}
+</script>
+{% endblock %}

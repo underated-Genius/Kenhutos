@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Development Projects{% endblock %}
+{% block page_title %}Development Department{% endblock %}
+{% block page_sub %}Church & School Assets · Construction · Acquisition{% endblock %}
+{% block topbar_actions %}
+{% if user['role'] in ('SUPER_ADMIN','ADMIN','DEVELOPMENT_OFFICER','CHURCH_TREASURER') %}
+<a href="/church/development/new" class="btn btn-church">+ New Project</a>
+{% endif %}
+{% endblock %}
+{% block content %}
+
+<div class="domain-head church mb24">
+  <div class="dh-icon">🏗</div>
+  <div>
+    <div class="dh-title">Development Portfolio</div>
+    <div class="dh-sub">{{ active_count }} active · KES {{ total_budget | kes }} total budget</div>
+  </div>
+</div>
+
+<div class="stat-grid mb24">
+  <div class="stat-card"><div class="stat-icon go">📋</div><div><div class="stat-val">{{ projects|length }}</div><div class="stat-lbl">Total Projects</div><div class="stat-aux">{{ active_count }} active</div></div></div>
+  <div class="stat-card"><div class="stat-icon ch">💰</div><div><div class="stat-val sm">{{ total_budget | kes }}</div><div class="stat-lbl">Total Budget</div></div></div>
+  <div class="stat-card"><div class="stat-icon gr">📈</div><div><div class="stat-val sm text-ok">{{ total_raised | kes }}</div><div class="stat-lbl">Total Raised</div></div></div>
+  <div class="stat-card"><div class="stat-icon re">🔨</div><div><div class="stat-val sm">{{ total_spent | kes }}</div><div class="stat-lbl">Total Spent</div></div></div>
+</div>
+
+<div class="filter-bar no-print">
+  <form method="GET" style="display:contents">
+    <a href="?" class="btn {% if not status_filter %}btn-church{% else %}btn-ghost{% endif %} btn-sm">All</a>
+    {% for s in statuses %}
+    <a href="?status={{ s }}" class="btn {% if status_filter==s %}btn-church{% else %}btn-ghost{% endif %} btn-sm">{{ s }}</a>
+    {% endfor %}
+  </form>
+</div>
+
+{% if projects %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px">
+  {% for p in projects %}
+  <div class="card hover-lift" style="cursor:pointer" onclick="location.href='/church/development/{{ p['id'] }}'">
+    <div class="card-body" style="padding-bottom:0">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px">
+        <div>
+          <div style="font-family:var(--f-display);font-size:1rem;font-weight:700;color:var(--ink)">{{ p['title'] }}</div>
+          <div style="font-size:.72rem;color:var(--ink-60);margin-top:2px">{{ p['project_type'] }} · {{ p['domain'] }}</div>
+        </div>
+        <span class="badge {{ 'badge-ok' if p['status']=='Completed' else 'badge-warn' if p['status']=='In Progress' else 'badge-info' if p['status']=='Fundraising' else 'badge-mk' }}">{{ p['status'] }}</span>
+      </div>
+
+      {% if p['total_budget'] %}
+      {% set raised_pct = ((p['amount_raised'] / p['total_budget']) * 100)|round(1) if p['total_budget'] > 0 else 0 %}
+      {% set spent_pct = ((p['amount_spent'] / p['total_budget']) * 100)|round(1) if p['total_budget'] > 0 else 0 %}
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--ink-60);margin-bottom:5px">
+          <span>Raised: <strong style="color:var(--ok)">{{ p['amount_raised'] | kes }}</strong></span>
+          <span>{{ raised_pct }}% of KES {{ p['total_budget'] | kes }}</span>
+        </div>
+        <div style="height:8px;background:var(--ink-10);border-radius:4px;overflow:hidden;position:relative">
+          <div style="height:100%;width:{{ [raised_pct,100]|min }}%;background:linear-gradient(90deg,var(--t2),var(--t3));border-radius:4px;transition:width .6s ease"></div>
+          {% if spent_pct > 0 %}
+          <div style="position:absolute;top:0;left:0;height:100%;width:{{ [spent_pct,100]|min }}%;background:rgba(192,57,43,.35);border-radius:4px"></div>
+          {% endif %}
+        </div>
+        <div style="font-size:.67rem;color:var(--ink-60);margin-top:3px">Spent: {{ p['amount_spent'] | kes }}</div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="card-footer" style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:.70rem;color:var(--ink-60)">
+        {% if p['target_completion'] %}Target: {{ p['target_completion'][:7] }}{% endif %}
+        {% if p['manager_name'] %} · {{ p['manager_name'] }}{% endif %}
+      </span>
+      <a href="/church/development/{{ p['id'] }}" class="table-act">Details →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><span class="empty-icon">🏗</span><div class="empty-title">No projects yet</div><div class="empty-text">Create the first development project to track church and school assets.</div></div>
+{% endif %}
+{% endblock %}

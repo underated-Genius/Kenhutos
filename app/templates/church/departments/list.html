@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Church Departments{% endblock %}
+{% block page_subtitle %}<p class="page-subtitle">{{ settings.CHURCH_NAME }}</p>{% endblock %}
+
+{% block topbar_actions %}
+  <a href="/church/departments/new" class="btn btn-church">+ New Department</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="domain-header church" style="margin-bottom:20px;">
+  <span class="domain-icon">🏛️</span>
+  <div>
+    <div class="domain-title">Church Departments</div>
+    <div class="domain-sub">{{ dept_data | length }} active departments</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+  {% for item in dept_data %}
+  <a href="/church/departments/{{ item.dept.id }}" style="text-decoration:none;">
+    <div class="card" style="transition:box-shadow 0.2s,transform 0.2s;cursor:pointer;"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='';this.style.transform=''">
+      <div style="padding:20px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+          <div style="font-size:1.8rem;width:48px;height:48px;display:flex;align-items:center;justify-content:center;
+                      background:var(--church-pale);border-radius:var(--radius-sm);">
+            {{ item.dept.icon or '🏛️' }}
+          </div>
+          <div>
+            <div style="font-family:var(--font-display);font-size:1rem;font-weight:700;color:var(--text);">
+              {{ item.dept.name }}
+            </div>
+            {% if item.dept.code %}
+            <div style="font-size:0.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;">
+              {{ item.dept.code }}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% if item.dept.description %}
+        <p style="font-size:0.78rem;color:var(--text-secondary);margin-bottom:10px;line-height:1.5;">
+          {{ item.dept.description[:80] }}{% if item.dept.description|length > 80 %}…{% endif %}
+        </p>
+        {% endif %}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+          <span class="badge badge-church">{{ item.member_count }} member{% if item.member_count != 1 %}s{% endif %}</span>
+          {% if item.dept.meeting_schedule %}
+          <span style="font-size:0.68rem;color:var(--text-muted);">{{ item.dept.meeting_schedule[:30] }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </a>
+  {% else %}
+  <div class="empty-state" style="grid-column:1/-1;">
+    <div class="empty-state-icon">🏛️</div>
+    <div class="empty-state-title">No departments yet</div>
+    <a href="/church/departments/new" class="btn btn-church" style="margin-top:12px;">+ Add Department</a>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}

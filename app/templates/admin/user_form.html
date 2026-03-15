@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}New User{% endblock %}
+{% block page_title %}Create User{% endblock %}
+{% block page_sub %}System access management{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <div class="card-header"><div class="card-title">New User Account</div></div>
+  <div class="card-body">
+    {% if error %}<div class="alert alert-no">⚠ {{ error }}</div>{% endif %}
+    <form method="POST" action="/admin/users/new">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-group"><label class="form-label req">Full Name</label><input type="text" name="full_name" class="form-control" required /></div>
+      <div class="form-row form-row-2">
+        <div class="form-group"><label class="form-label req">Username</label><input type="text" name="username" class="form-control" placeholder="e.g. teacher.mary" required /></div>
+        <div class="form-group"><label class="form-label">Email</label><input type="email" name="email" class="form-control" /></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label req">Role</label>
+        <select name="role" class="form-control">
+          {% for r in roles %}
+          <option value="{{ r }}">{{ r | replace('_',' ') }}</option>
+          {% endfor %}
+        </select>
+        <div class="form-hint">Base role determines default permissions. Use the permissions editor for custom access.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label req">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Min 8 chars, upper + lower + number" required />
+      </div>
+      <div style="display:flex;gap:10px">
+        <button type="submit" class="btn btn-primary">Create User</button>
+        <a href="/admin/users" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
